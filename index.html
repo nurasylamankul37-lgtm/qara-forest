@@ -2448,6 +2448,1463 @@ document.getElementById(
 ).textContent="NURASYL GAMES • V0.2";
 
 })();
+<!-- QARA FOREST V0.3 CRAFT UPDATE -->
+
+<style>
+
+#bagButton{
+position:absolute;
+top:145px;
+left:max(15px,env(safe-area-inset-left));
+width:55px;
+height:55px;
+background:#17291de8;
+border:2px solid #b1d28d;
+color:white;
+border-radius:14px;
+font-size:28px;
+pointer-events:auto;
+z-index:31;
+}
+
+#bagButton:active{
+transform:scale(.9);
+background:#527b39;
+}
+
+#craftOverlay{
+position:absolute;
+inset:0;
+display:none;
+align-items:center;
+justify-content:center;
+background:#0009;
+backdrop-filter:blur(5px);
+-webkit-backdrop-filter:blur(5px);
+pointer-events:auto;
+z-index:80;
+}
+
+#craftOverlay *{
+box-sizing:border-box;
+}
+
+#craftWindow{
+width:min(650px,94vw);
+max-height:91vh;
+max-height:91dvh;
+display:flex;
+flex-direction:column;
+background:linear-gradient(
+145deg,#18281e,#0c1510
+);
+border:1px solid #64835e;
+border-radius:18px;
+overflow:hidden;
+box-shadow:0 15px 50px #0009;
+}
+
+.craftHeader{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:12px 16px;
+border-bottom:1px solid #ffffff25;
+}
+
+.craftHeader h2{
+font-size:18px;
+color:#cff6ad;
+}
+
+#closeCraft{
+border:0;
+border-radius:10px;
+width:36px;
+height:36px;
+background:#773b35;
+color:white;
+font-size:20px;
+}
+
+#craftTabs{
+display:flex;
+gap:8px;
+padding:10px;
+}
+
+.craftTab{
+flex:1;
+padding:12px 4px;
+background:#26372d;
+border:1px solid #ffffff15;
+border-radius:9px;
+color:#ddd;
+font-size:13px;
+font-weight:bold;
+}
+
+.craftTab.selected{
+background:#91ca65;
+color:#15200e;
+}
+
+#craftContents{
+overflow-y:auto;
+min-height:0;
+padding:0 12px 12px;
+touch-action:pan-y;
+-webkit-overflow-scrolling:touch;
+overscroll-behavior:contain;
+}
+
+#craftContents *{
+touch-action:pan-y;
+}
+
+.itemGrid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:9px;
+padding:8px 0;
+}
+
+.itemSlot{
+background:#ffffff0c;
+border:1px solid #ffffff22;
+border-radius:12px;
+padding:12px 4px;
+text-align:center;
+min-height:90px;
+}
+
+.itemSlot .emoji{
+font-size:29px;
+}
+
+.itemSlot small{
+display:block;
+color:#c2d1c1;
+font-size:12px;
+margin:6px 0;
+}
+
+.itemSlot b{
+font-size:17px;
+color:#d9efae;
+}
+
+.craftRow{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+background:#ffffff09;
+border:1px solid #ffffff15;
+border-radius:12px;
+padding:12px;
+margin-bottom:9px;
+}
+
+.craftIcon{
+font-size:30px;
+}
+
+.craftInfo{
+flex:1;
+text-align:left;
+}
+
+.craftName{
+font-size:15px;
+color:#f0f5de;
+font-weight:bold;
+}
+
+.craftCost{
+font-size:13px;
+color:#ffda87;
+margin:6px 0;
+}
+
+.craftDesc{
+font-size:12px;
+color:#abc0af;
+line-height:1.4;
+}
+
+.makeButton{
+padding:12px;
+background:#91cb65;
+border:0;
+border-radius:9px;
+font-weight:bold;
+font-size:12px;
+color:#112411;
+}
+
+.makeButton:disabled{
+background:#3c4a3d;
+color:#91a195;
+}
+
+#craftNotice{
+padding:10px;
+background:#0003;
+text-align:center;
+font-size:13px;
+color:#f2d38d;
+min-height:36px;
+}
+
+#energyBox{
+position:absolute;
+top:113px;
+left:max(14px,env(safe-area-inset-left));
+display:flex;
+align-items:center;
+gap:6px;
+background:#101710bb;
+border-radius:12px;
+padding:5px 10px;
+font-size:14px;
+}
+
+#energyBackground{
+width:85px;
+height:8px;
+background:#333;
+border-radius:10px;
+overflow:hidden;
+}
+
+#energyFill{
+width:100%;
+height:100%;
+background:#e8de48;
+}
+
+#runButton{
+position:absolute;
+left:max(157px,calc(env(safe-area-inset-left) + 145px));
+bottom:55px;
+width:55px;
+height:55px;
+border-radius:50%;
+border:2px solid #ffffff60;
+background:#1b3027cc;
+font-size:26px;
+pointer-events:auto;
+display:none;
+}
+
+#torchButton{
+position:absolute;
+right:15px;
+top:213px;
+width:55px;
+height:55px;
+border-radius:14px;
+border:2px solid #f2b967;
+background:#362614dd;
+font-size:26px;
+pointer-events:auto;
+display:none;
+}
+
+#craftButtonLabel{
+position:absolute;
+bottom:86px;
+left:50%;
+transform:translateX(-50%);
+color:#d6edba;
+font-size:13px;
+background:#101c12c9;
+padding:6px 12px;
+border-radius:8px;
+display:none;
+}
+
+@media(max-height:450px){
+
+#bagButton{
+top:15px;
+left:max(157px,calc(env(safe-area-inset-left) + 145px));
+width:48px;
+height:48px;
+font-size:24px;
+}
+
+#energyBox{
+top:110px;
+}
+
+#torchButton{
+top:15px;
+right:168px;
+width:48px;
+height:48px;
+}
+
+#runButton{
+bottom:55px;
+width:49px;
+height:49px;
+}
+
+.craftHeader{
+padding:8px 12px;
+}
+
+.craftHeader h2{
+font-size:16px;
+}
+
+#craftTabs{
+padding:6px 10px;
+}
+
+.craftTab{
+padding:8px 4px;
+}
+
+.craftRow{
+padding:9px;
+}
+
+#craftNotice{
+padding:8px;
+min-height:30px;
+}
+
+}
+
+@media(max-width:550px){
+
+#runButton{
+left:150px;
+bottom:115px;
+width:45px;
+height:45px;
+}
+
+#torchButton{
+top:210px;
+}
+
+.craftIcon{
+font-size:24px;
+}
+
+.craftName{
+font-size:13px;
+}
+
+.makeButton{
+padding:10px 8px;
+}
+
+}
+
+</style>
+
+<script>
+(function(){
+
+const hud=document.getElementById("hud");
+
+const items={
+    rope:0,
+    medicine:0,
+    juice:0,
+    axe:false,
+    pickaxe:false,
+    torch:false,
+    belt:false
+};
+
+let energy=100;
+let running=false;
+let torchOn=false;
+let currentTab="craft";
+let exhausted=false;
+
+function element(tag,id,text){
+
+    const el=document.createElement(tag);
+
+    el.id=id;
+    el.textContent=text||"";
+
+    hud.appendChild(el);
+
+    return el;
+
+}
+
+// ИНВЕНТАРЬ БАТЫРМАСЫ
+
+const bag=element("button","bagButton","🎒");
+
+bag.setAttribute("aria-label","Инвентарь");
+
+// ЖҮГІРУ БАТЫРМАСЫ
+
+const runBtn=element(
+    "button",
+    "runButton",
+    "🏃"
+);
+
+// АЛАУ БАТЫРМАСЫ
+
+const torchBtn=element(
+    "button",
+    "torchButton",
+    "🔥"
+);
+
+// ЭНЕРГИЯ
+
+const energyBox=element(
+    "div",
+    "energyBox"
+);
+
+energyBox.innerHTML=`
+⚡
+<div id="energyBackground">
+<div id="energyFill"></div>
+</div>
+`;
+
+const energyFill=document.getElementById(
+    "energyFill"
+);
+
+// ИНВЕНТАРЬ ТЕРЕЗЕСІ
+
+const overlay=element(
+    "div",
+    "craftOverlay"
+);
+
+overlay.innerHTML=`
+
+<div id="craftWindow">
+
+<div class="craftHeader">
+
+<h2>🎒 ИНВЕНТАРЬ</h2>
+
+<button id="closeCraft">✕</button>
+
+</div>
+
+<div id="craftTabs">
+
+<button class="craftTab" data-tab="inventory">
+🎒 ЗАТТАР
+</button>
+
+<button class="craftTab selected" data-tab="craft">
+🛠️ КРАФТ
+</button>
+
+<button class="craftTab" data-tab="tools">
+🪓 ҚҰРАЛДАР
+</button>
+
+</div>
+
+<div id="craftContents"></div>
+
+<div id="craftNotice">
+Ресурстар жинап, жаңа заттар жаса!
+</div>
+
+</div>
+
+`;
+
+const contents=document.getElementById(
+    "craftContents"
+);
+
+const notice=document.getElementById(
+    "craftNotice"
+);
+
+// РЕЦЕПТТЕР
+
+const recipes=[
+
+{
+    id:"axe",
+    icon:"🪓",
+    name:"Тас балта",
+    wood:5,
+    stone:4,
+    description:"Ағашты екі соққымен шабады.",
+    permanent:true
+},
+
+{
+    id:"pickaxe",
+    icon:"⛏️",
+    name:"Тас қайла",
+    wood:5,
+    stone:6,
+    description:"Бір тастан 4 тас жинайды.",
+    permanent:true
+},
+
+{
+    id:"torch",
+    icon:"🔥",
+    name:"Алау",
+    wood:3,
+    description:"Түнде айналаны жарықтандырады.",
+    permanent:true
+},
+
+{
+    id:"rope",
+    icon:"🪢",
+    name:"Арқан",
+    wood:3,
+    description:"Басқа заттарды жасауға қажет."
+},
+
+{
+    id:"medicine",
+    icon:"🩹",
+    name:"Дәрі",
+    berries:5,
+    rope:1,
+    description:"Денсаулықты 50 ұпайға толтырады."
+},
+
+{
+    id:"juice",
+    icon:"🧃",
+    name:"Жидек шырыны",
+    berries:3,
+    description:"Су көрсеткішін 70 ұпайға толтырады."
+},
+
+{
+    id:"belt",
+    icon:"🎒",
+    name:"Саяхатшы белдігі",
+    wood:8,
+    rope:2,
+    description:"Жылдам жүгіруге мүмкіндік береді.",
+    permanent:true
+}
+
+];
+
+function resources(){
+
+    return {
+        wood:wood,
+        stone:stone,
+        berries:berries,
+        rope:items.rope
+    };
+
+}
+
+function enough(recipe){
+
+    const available=resources();
+
+    return (
+        available.wood>=(recipe.wood||0) &&
+        available.stone>=(recipe.stone||0) &&
+        available.berries>=(recipe.berries||0) &&
+        available.rope>=(recipe.rope||0)
+    );
+
+}
+
+function costText(recipe){
+
+    let result=[];
+
+    if(recipe.wood){
+        result.push("🪵 "+recipe.wood);
+    }
+
+    if(recipe.stone){
+        result.push("🪨 "+recipe.stone);
+    }
+
+    if(recipe.berries){
+        result.push("🍓 "+recipe.berries);
+    }
+
+    if(recipe.rope){
+        result.push("🪢 "+recipe.rope);
+    }
+
+    return result.join(" + ");
+
+}
+
+// КРАФТ ЖАСАУ
+
+function craft(recipe){
+
+    if(!playing)return;
+
+    if(recipe.permanent && items[recipe.id]){
+
+        notice.textContent="Бұл құрал сенде бар!";
+        return;
+
+    }
+
+    if(!enough(recipe)){
+
+        notice.textContent="❌ Ресурстар жеткіліксіз!";
+        return;
+
+    }
+
+    wood-=recipe.wood||0;
+    stone-=recipe.stone||0;
+    berries-=recipe.berries||0;
+    items.rope-=recipe.rope||0;
+
+    if(recipe.permanent){
+
+        items[recipe.id]=true;
+
+    }else{
+
+        items[recipe.id]++;
+
+    }
+
+    // БАЛТАНЫ ЖАҚСАРТУ
+
+    if(recipe.id==="axe"){
+
+        blade.material.color.setHex(0x59646c);
+
+        edge.material.color.setHex(0xe6f5ff);
+
+        blade.scale.set(1.25,1.18,1.4);
+
+    }
+
+    // АЛАУ
+
+    if(recipe.id==="torch"){
+
+        torchBtn.style.display="block";
+
+        torchOn=true;
+
+        torchGroup.visible=true;
+
+        torchLight.visible=true;
+
+    }
+
+    // ЖҮГІРУ
+
+    if(recipe.id==="belt"){
+
+        runBtn.style.display="block";
+
+    }
+
+    updateInventory();
+
+    notice.textContent=
+        "✅ "+recipe.name+" жасалды!";
+
+    drawTab();
+
+}
+
+// ИНВЕНТАРЬДЫ КӨРСЕТУ
+
+function inventoryTab(){
+
+    const inventoryItems=[
+
+        ["🪵","Ағаш",wood],
+        ["🪨","Тас",stone],
+        ["🍓","Жидек",berries],
+        ["🪢","Арқан",items.rope],
+        ["🩹","Дәрі",items.medicine],
+        ["🧃","Шырын",items.juice]
+
+    ];
+
+    contents.innerHTML=`
+    <div class="itemGrid">
+
+    ${inventoryItems.map(item=>`
+
+        <div class="itemSlot">
+
+        <div class="emoji">${item[0]}</div>
+
+        <small>${item[1]}</small>
+
+        <b>${item[2]}</b>
+
+        </div>
+
+    `).join("")}
+
+    </div>
+
+    <div class="craftRow">
+
+    <div class="craftIcon">🩹</div>
+
+    <div class="craftInfo">
+
+    <div class="craftName">
+    Дәрі қолдану
+    </div>
+
+    <div class="craftDesc">
+    +50 денсаулық
+    </div>
+
+    </div>
+
+    <button class="makeButton" id="useMedicine">
+    ҚОЛДАНУ
+    </button>
+
+    </div>
+
+    <div class="craftRow">
+
+    <div class="craftIcon">🧃</div>
+
+    <div class="craftInfo">
+
+    <div class="craftName">
+    Шырын ішу
+    </div>
+
+    <div class="craftDesc">
+    +70 су
+    </div>
+
+    </div>
+
+    <button class="makeButton" id="useJuice">
+    ІШУ
+    </button>
+
+    </div>
+
+    `;
+
+    document.getElementById(
+        "useMedicine"
+    ).onclick=()=>{
+
+        if(items.medicine<=0){
+
+            notice.textContent="Дәрі жоқ!";
+            return;
+
+        }
+
+        if(health>=100){
+
+            notice.textContent="Денсаулығың толық!";
+            return;
+
+        }
+
+        items.medicine--;
+
+        health=Math.min(100,health+50);
+
+        updateStats();
+
+        notice.textContent="❤️ Денсаулық толды!";
+
+        inventoryTab();
+
+    };
+
+    document.getElementById(
+        "useJuice"
+    ).onclick=()=>{
+
+        if(items.juice<=0){
+
+            notice.textContent="Шырын жоқ!";
+            return;
+
+        }
+
+        if(water>=100){
+
+            notice.textContent="Су көрсеткіші толық!";
+            return;
+
+        }
+
+        items.juice--;
+
+        water=Math.min(100,water+70);
+
+        updateStats();
+
+        notice.textContent="💧 Шырын іштің!";
+
+        inventoryTab();
+
+    };
+
+}
+
+// КРАФТ МӘЗІРІ
+
+function craftTab(){
+
+    contents.innerHTML="";
+
+    const summary=document.createElement("div");
+
+    summary.style.cssText=`
+    padding:10px;
+    text-align:center;
+    background:#ffffff0c;
+    border-radius:10px;
+    margin-bottom:10px;
+    color:#d4e9ae;
+    font-size:14px;
+    `;
+
+    summary.textContent=
+        "🪵 "+wood+
+        "   🪨 "+stone+
+        "   🍓 "+berries+
+        "   🪢 "+items.rope;
+
+    contents.appendChild(summary);
+
+    for(const recipe of recipes){
+
+        const row=document.createElement("div");
+
+        row.className="craftRow";
+
+        const owned=
+            recipe.permanent && items[recipe.id];
+
+        row.innerHTML=`
+
+        <div class="craftIcon">
+        ${recipe.icon}
+        </div>
+
+        <div class="craftInfo">
+
+        <div class="craftName">
+        ${recipe.name}
+        </div>
+
+        <div class="craftCost">
+        ${costText(recipe)}
+        </div>
+
+        <div class="craftDesc">
+        ${recipe.description}
+        </div>
+
+        </div>
+
+        <button class="makeButton">
+        ${owned?"✓ БАР":"ЖАСАУ"}
+        </button>
+
+        `;
+
+        const button=row.querySelector("button");
+
+        button.disabled=!!owned;
+
+        if(!owned && !enough(recipe)){
+
+            button.style.background="#655243";
+            button.style.color="#f0d2ba";
+
+        }
+
+        button.onclick=()=>craft(recipe);
+
+        contents.appendChild(row);
+
+    }
+
+}
+
+// ҚҰРАЛДАР МӘЗІРІ
+
+function toolsTab(){
+
+    contents.innerHTML="";
+
+    for(const recipe of recipes){
+
+        if(!recipe.permanent)continue;
+
+        const row=document.createElement("div");
+
+        row.className="craftRow";
+
+        row.innerHTML=`
+
+        <div class="craftIcon">
+        ${recipe.icon}
+        </div>
+
+        <div class="craftInfo">
+
+        <div class="craftName">
+        ${recipe.name}
+        </div>
+
+        <div class="craftDesc">
+        ${recipe.description}
+        </div>
+
+        </div>
+
+        <div style="
+        color:${items[recipe.id]?"#a6f08b":"#ef8d76"};
+        font-size:12px;
+        font-weight:bold;
+        ">
+
+        ${items[recipe.id]?"✅ БАР":"🔒 ЖОҚ"}
+
+        </div>
+
+        `;
+
+        contents.appendChild(row);
+
+    }
+
+}
+
+function drawTab(){
+
+    const oldScroll=contents.scrollTop;
+
+    if(currentTab==="inventory"){
+
+        inventoryTab();
+
+    }
+
+    if(currentTab==="craft"){
+
+        craftTab();
+
+    }
+
+    if(currentTab==="tools"){
+
+        toolsTab();
+
+    }
+
+    contents.scrollTop=oldScroll;
+
+}
+
+overlay.querySelectorAll(
+    ".craftTab"
+).forEach(button=>{
+
+    button.onclick=()=>{
+
+        currentTab=button.dataset.tab;
+
+        overlay.querySelectorAll(
+            ".craftTab"
+        ).forEach(b=>{
+
+            b.classList.toggle(
+                "selected",
+                b===button
+            );
+
+        });
+
+        drawTab();
+
+        contents.scrollTop=0;
+
+    };
+
+});
+
+// ИНВЕНТАРЬДЫ АШУ
+
+bag.onclick=()=>{
+
+    if(!playing)return;
+
+    stopStick();
+
+    running=false;
+
+    lookId=null;
+
+    for(const key in keys){
+        keys[key]=false;
+    }
+
+    overlay.style.display="flex";
+
+    notice.textContent=
+        "Заттарды жинап, жаңа құрал жаса!";
+
+    drawTab();
+
+};
+
+function closeBag(){
+
+    overlay.style.display="none";
+
+}
+
+document.getElementById(
+    "closeCraft"
+).onclick=closeBag;
+
+overlay.addEventListener("click",e=>{
+
+    if(e.target===overlay){
+
+        closeBag();
+
+    }
+
+});
+
+// АЛАУДЫҢ 3D МОДЕЛІ
+
+const torchGroup=new THREE.Group();
+
+camera.add(torchGroup);
+
+torchGroup.position.set(-.39,-.39,-.78);
+
+torchGroup.rotation.z=.2;
+
+torchGroup.visible=false;
+
+const torchHandle=new THREE.Mesh(
+
+    new THREE.CylinderGeometry(
+        .027,.035,.65,7
+    ),
+
+    new THREE.MeshLambertMaterial({
+        color:0x704326
+    })
+
+);
+
+torchHandle.position.y=.1;
+
+torchGroup.add(torchHandle);
+
+const torchHead=new THREE.Mesh(
+
+    new THREE.CylinderGeometry(
+        .065,.046,.15,7
+    ),
+
+    new THREE.MeshLambertMaterial({
+        color:0x443023
+    })
+
+);
+
+torchHead.position.y=.4;
+
+torchGroup.add(torchHead);
+
+const torchFlame=new THREE.Mesh(
+
+    new THREE.ConeGeometry(
+        .085,.25,7
+    ),
+
+    new THREE.MeshBasicMaterial({
+        color:0xff8120
+    })
+
+);
+
+torchFlame.position.y=.57;
+
+torchGroup.add(torchFlame);
+
+const yellowFlame=new THREE.Mesh(
+
+    new THREE.ConeGeometry(
+        .045,.19,6
+    ),
+
+    new THREE.MeshBasicMaterial({
+        color:0xffef8a
+    })
+
+);
+
+yellowFlame.position.set(0,.54,.055);
+
+torchGroup.add(yellowFlame);
+
+const torchLight=new THREE.PointLight(
+    0xffbf65,
+    20,
+    15
+);
+
+torchLight.position.set(
+    -.45,.25,-1
+);
+
+camera.add(torchLight);
+
+torchLight.visible=false;
+
+// АЛАУДЫ ҚОСУ НЕМЕСЕ ӨШІРУ
+
+torchBtn.onclick=()=>{
+
+    if(!items.torch || !playing)return;
+
+    torchOn=!torchOn;
+
+    torchGroup.visible=torchOn;
+
+    torchLight.visible=torchOn;
+
+    torchBtn.style.opacity=torchOn?"1":".55";
+
+    showMessage(
+        torchOn?
+        "🔥 Алау қосылды":
+        "Алау өшірілді"
+    );
+
+};
+
+// БАЛТА ЖӘНЕ ҚАЙЛА ЖҮЙЕСІ
+
+function upgradedAttack(){
+
+    if(!playing || attackCooldown>0)return;
+
+    if(overlay.style.display==="flex")return;
+
+    const obj=targetObject();
+
+    if(obj && obj.type==="tree" && items.axe){
+
+        if(obj.hp===3){
+
+            obj.hp=2;
+
+        }
+
+    }
+
+    const wasRock=
+        obj &&
+        obj.active &&
+        obj.type==="rock";
+
+    attack();
+
+    if(
+        wasRock &&
+        !obj.active &&
+        items.pickaxe
+    ){
+
+        stone+=2;
+
+        updateInventory();
+
+        showMessage("⛏️ +4 тас");
+
+    }
+
+}
+
+// БҰРЫНҒЫ ШАБУ ЖҮЙЕСІН ЖАҢАРТУ
+
+document.getElementById(
+    "attack"
+).addEventListener("pointerdown",e=>{
+
+    e.stopImmediatePropagation();
+
+    upgradedAttack();
+
+},true);
+
+window.addEventListener("keydown",e=>{
+
+    if(e.code==="KeyE" && playing){
+
+        e.stopImmediatePropagation();
+
+        upgradedAttack();
+
+    }
+
+    if(e.code==="KeyI" && playing && !e.repeat){
+
+        if(overlay.style.display==="flex"){
+
+            closeBag();
+
+        }else{
+
+            bag.click();
+
+        }
+
+    }
+
+    if(
+        e.code==="ShiftLeft" &&
+        items.belt &&
+        energy>10 &&
+        !exhausted
+    ){
+
+        running=true;
+
+    }
+
+},true);
+
+window.addEventListener("keyup",e=>{
+
+    if(e.code==="ShiftLeft"){
+
+        running=false;
+
+    }
+
+});
+
+// ЖҮГІРУ
+
+runBtn.addEventListener("pointerdown",e=>{
+
+    if(!items.belt || energy<10 || exhausted){
+
+        showMessage("⚡ Энергия жеткіліксіз");
+
+        return;
+
+    }
+
+    runBtn.setPointerCapture(e.pointerId);
+
+    running=true;
+
+    runBtn.style.background="#77ac50";
+
+});
+
+function stopRun(){
+
+    running=false;
+
+    runBtn.style.background="#1b3027cc";
+
+}
+
+runBtn.addEventListener("pointerup",stopRun);
+
+runBtn.addEventListener("pointercancel",stopRun);
+
+runBtn.addEventListener(
+    "lostpointercapture",
+    stopRun
+);
+
+// ЭНЕРГИЯ ЖӘНЕ ЖҮГІРУ ЦИКЛІ
+
+let lastTime=performance.now();
+
+function updateCraft(){
+
+    requestAnimationFrame(updateCraft);
+
+    const now=performance.now();
+
+    const dt=Math.min(
+        (now-lastTime)/1000,
+        .05
+    );
+
+    lastTime=now;
+
+    if(!playing){
+
+        closeBag();
+
+        stopRun();
+
+        return;
+
+    }
+
+    let x=moveX;
+    let z=moveY;
+
+    if(keys.KeyW)z-=1;
+    if(keys.KeyS)z+=1;
+    if(keys.KeyA)x-=1;
+    if(keys.KeyD)x+=1;
+
+    const length=Math.hypot(x,z);
+
+    const walking=length>.15;
+
+    if(
+        items.belt &&
+        running &&
+        walking &&
+        energy>0 &&
+        !exhausted &&
+        overlay.style.display!=="flex"
+    ){
+
+        const scale=Math.max(1,length);
+
+        x/=scale;
+        z/=scale;
+
+        const extraSpeed=4.5;
+
+        const dx=(
+            x*Math.cos(yaw)+
+            z*Math.sin(yaw)
+        )*extraSpeed*dt;
+
+        const dz=(
+            -x*Math.sin(yaw)+
+            z*Math.cos(yaw)
+        )*extraSpeed*dt;
+
+        if(canMove(
+            camera.position.x+dx,
+            camera.position.z
+        )){
+
+            camera.position.x+=dx;
+
+        }
+
+        if(canMove(
+            camera.position.x,
+            camera.position.z+dz
+        )){
+
+            camera.position.z+=dz;
+
+        }
+
+        energy=Math.max(0,energy-dt*13);
+
+        food=Math.max(0,food-dt*.15);
+
+        water=Math.max(0,water-dt*.25);
+
+        if(energy<=0){
+
+            exhausted=true;
+
+            stopRun();
+
+            showMessage("⚡ Шаршадың! Демал.");
+
+        }
+
+    }else{
+
+        energy=Math.min(
+            100,
+            energy+dt*9
+        );
+
+        if(energy>=20){
+
+            exhausted=false;
+
+        }
+
+    }
+
+    energyFill.style.width=energy+"%";
+
+    energyFill.style.background=
+        energy<25?"#ef6842":"#e8de48";
+
+    // АЛАУ АНИМАЦИЯСЫ
+
+    if(torchOn){
+
+        torchFlame.scale.y=
+            1+Math.sin(elapsed*15)*.18;
+
+        torchFlame.rotation.z=
+            Math.sin(elapsed*9)*.1;
+
+        torchLight.intensity=
+            20+Math.sin(elapsed*12)*2;
+
+        torchGroup.position.y=
+            -.39+
+            Math.sin(elapsed*10)*
+            (walking?.012:0);
+
+    }
+
+}
+
+updateCraft();
+
+// ОЙЫН НҰСҚАСЫ
+
+document.getElementById(
+    "studio"
+).textContent="NURASYL GAMES • V0.3";
+
+})();
+</script>
 </script>
 </body>
 </html>
