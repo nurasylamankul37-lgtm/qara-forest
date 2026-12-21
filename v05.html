@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+
+<title>QARA FOREST V0.5</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+background:#08130e;
+color:white;
+font-family:Arial,sans-serif;
+overflow:hidden;
+}
+
+iframe{
+position:fixed;
+inset:0;
+width:100%;
+height:100%;
+border:0;
+}
+
+#loading{
+position:fixed;
+inset:0;
+background:radial-gradient(
+ellipse at center,
+#23452d,
+#08130e
+);
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:20px;
+z-index:100;
+padding:25px;
+text-align:center;
+}
+
+h1{
+font-size:clamp(30px,7vw,65px);
+color:#b8ee8b;
+letter-spacing:3px;
+}
+
+#status{
+font-size:15px;
+color:#d6e8cd;
+line-height:1.6;
+}
+
+.track{
+width:240px;
+height:7px;
+background:#ffffff20;
+border-radius:10px;
+overflow:hidden;
+}
+
+#progress{
+height:100%;
+width:10%;
+background:#a6e56d;
+transition:width .5s;
+}
+
+small{
+color:#8da98b;
+letter-spacing:2px;
+}
+</style>
+</head>
+
+<body>
+
+<iframe id="game" title="QARA FOREST"></iframe>
+
+<div id="loading">
+<div style="font-size:65px">🌲</div>
+<h1>QARA FOREST</h1>
+<small>HARD SURVIVAL UPDATE</small>
+<div class="track">
+<div id="progress"></div>
+</div>
+<div id="status">Орман жүктелуде...</div>
+<small>NURASYL GAMES • V0.5</small>
+</div>
+
+<script>
+
+function graphicsUpdate(){
+
+// V0.5 ГРАФИКА
+
+const V=THREE.Vector3;
+
+const rand=(a,b)=>a+Math.random()*(b-a);
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+const pi=Math.PI;
+
+let temperature=100;
+let difficultyDay=1;
+
+const chips=[];
+const fallingTrees=[];
+
+const treeBatches=[
+    trunks,
+    leaves1,
+    leaves2,
+    leaves3
+];
+
+// ЖАҢА ДИЗАЙН
+
+const css=document.createElement("style");
+
+css.textContent=`
+
+#menu{
+background:linear-gradient(
+180deg,
+#08150c45,
+#07150be8
+);
+}
+
+#menu h1{
+font-weight:900;
+letter-spacing:4px;
+text-shadow:0 5px 25px #000;
+}
+
+#play{
+background:linear-gradient(
+120deg,#b9ef7b,#68a94a
+);
+box-shadow:0 5px 35px #83eb4a35;
+border:1px solid #d4ffa8;
+}
+
+#stats{
+border:1px solid #ffffff30;
+box-shadow:0 5px 20px #0004;
+}
+
+#temperature{
+background:#60cdf7;
+}
+
+#coldEffect{
+position:absolute;
+inset:0;
+box-shadow:inset 0 0 80px 24px #78d9ff;
+opacity:0;
+pointer-events:none;
+}
+
+#treeHealth{
+position:absolute;
+top:33%;
+left:50%;
+transform:translateX(-50%);
+min-width:148px;
+padding:9px 14px;
+text-align:center;
+background:#101a12dd;
+border:1px solid #9fb778;
+border-radius:12px;
+display:none;
+font-size:13px;
+pointer-events:none;
+}
+
+#treeTrack{
+height:7px;
+background:#384130;
+margin-top:7px;
+border-radius:8px;
+overflow:hidden;
+}
+
+#treeFill{
+width:100%;
+height:100%;
+background:#a6e572;
+transition:width .15s;
+}
+
+#dayWarning{
+position:absolute;
+top:20%;
+left:50%;
+transform:translateX(-50%);
+background:#17170eee;
+color:#ffd071;
+border-radius:10px;
+padding:10px 15px;
+display:none;
+font-size:14px;
+text-align:center;
+}
+
+#cross{
+font-size:22px;
+font-weight:bold;
+}
+
+#survivalInfo{
+font-size:12px;
+color:#ebbc75;
+letter-spacing:2px;
+}
+
+@media(max-height:450px){
+
+#stats{
+padding:4px;
+}
+
+.stat{
+margin:3px;
+}
+
+#treeHealth{
+top:32%;
+}
+
+}
+
+`;
+
+document.head.appendChild(css);
+
+// ТЕМПЕРАТУРА ЖҮЙЕСІ
+
+const tempRow=document.createElement("div");
+
+tempRow.className="stat";
+
+tempRow.innerHTML=`
+🥶
+<div class="track">
+<div class="fill" id="temperature"></div>
+</div>
+`;
+
+$("stats").appendChild(tempRow);
+
+const coldEffect=document.createElement("div");
+
+coldEffect.id="coldEffect";
+
+$("hud").appendChild(coldEffect);
+
+const treeUI=document.createElement("div");
+
+treeUI.id="treeHealth";
+
+treeUI.innerHTML=`
+<div id="treeLabel">🌲 Ағаш</div>
+<div id="treeTrack">
+<div id="treeFill"></div>
+</div>
+`;
+
+$("hud").appendChild(treeUI);
+
+const warning=document.createElement("div");
+
+warning.id="dayWarning";
+
+$("hud").appendChild(warning);
+
+let warningTimer;
+
+function announce(text){
+
+    warning.textContent=text;
+    warning.style.display="block";
+
+    clearTimeout(warningTimer);
+
+    warningTimer=setTimeout(()=>{
+
+        warning.style.display="none";
+
+    },4500);
+
+}
+
+// ЖЕР ТЕКСТУРАСЫ
+
+const textureCanvas=document.createElement("canvas");
+
+textureCanvas.width=512;
+textureCanvas.height=512;
+
+const ctx=textureCanvas.getContext("2d");
+
+ctx.fillStyle="#58783b";
+ctx.fillRect(0,0,512,512);
+
+const groundColors=[
+    "#537338",
+    "#618244",
+    "#486832",
+    "#6a8444",
+    "#506b35",
+    "#5c7c40",
+    "#72894d",
+    "#645b35"
+];
+
+for(let i=0;i<20000;i++){
+
+    ctx.fillStyle=groundColors[
+        Math.floor(Math.random()*groundColors.length)
+    ];
+
+    const x=Math.random()*512;
+    const y=Math.random()*512;
+
+    ctx.fillRect(
+        x,y,
+        rand(1,5),
+        rand(1,4)
+    );
+
+}
+
+for(let i=0;i<1000;i++){
+
+    ctx.fillStyle=
+        Math.random()>.5?
+        "#8b995544":"#283b2055";
+
+    ctx.beginPath();
+
+    const x=Math.random()*512;
+    const y=Math.random()*512;
+
+    ctx.moveTo(x,y);
+
+    ctx.lineTo(x+rand(-5,5),y-6);
+
+    ctx.lineTo(x+2,y);
+
+    ctx.fill();
+
+}
+
+const groundTexture=new THREE.CanvasTexture(
+    textureCanvas
+);
+
+groundTexture.wrapS=THREE.RepeatWrapping;
+groundTexture.wrapT=THREE.RepeatWrapping;
+
+groundTexture.repeat.set(75,75);
+
+groundTexture.colorSpace=THREE.SRGBColorSpace;
+
+ground.material.map=groundTexture;
+
+ground.material.color.setHex(0xffffff);
+
+ground.material.needsUpdate=true;
+
+// ӘРТҮРЛІ АҒАШ ТҮСТЕРІ
+
+const shades=[
+    0x173f28,
+    0x245831,
+    0x285e37,
+    0x347141,
+    0x32613a,
+    0x205832,
+    0x3c7143
+];
+
+leaves1.material.color.setHex(0xffffff);
+leaves2.material.color.setHex(0xffffff);
+leaves3.material.color.setHex(0xffffff);
+
+trunks.material.color.setHex(0xffffff);
+
+for(const tree of trees){
+
+    const shade=new THREE.Color(
+        shades[Math.floor(rand(0,shades.length))]
+    );
+
+    leaves1.setColorAt(tree.i,shade);
+
+    leaves2.setColorAt(
+        tree.i,
+        shade.clone().multiplyScalar(1.18)
+    );
+
+    leaves3.setColorAt(
+        tree.i,
+        shade.clone().multiplyScalar(1.39)
+    );
+
+    trunks.setColorAt(
+        tree.i,
+        new THREE.Color(
+            Math.random()>.5?
+            0x654326:0x765032
+        )
+    );
+
+    tree.hp=5;
+    tree.maxHp=5;
+
+}
+
+for(const b of treeBatches){
+
+    if(b.instanceColor){
+        b.instanceColor.needsUpdate=true;
+    }
+
+}
+
+// АҒАШ КӨЛЕҢКЕЛЕРІ
+
+const shadowCanvas=document.createElement("canvas");
+
+shadowCanvas.width=64;
+shadowCanvas.height=64;
+
+const sc=shadowCanvas.getContext("2d");
+
+const gradient=sc.createRadialGradient(
+    32,32,0,32,32,32
+);
+
+gradient.addColorStop(0,"rgba(0,0,0,.65)");
+gradient.addColorStop(.5,"rgba(0,0,0,.28)");
+gradient.addColorStop(1,"rgba(0,0,0,0)");
+
+sc.fillStyle=gradient;
+sc.fillRect(0,0,64,64);
+
+const shadowTexture=new THREE.CanvasTexture(
+    shadowCanvas
+);
+
+const shadowBatch=new THREE.InstancedMesh(
+
+    new THREE.PlaneGeometry(1,1),
+
+    new THREE.MeshBasicMaterial({
+        map:shadowTexture,
+        transparent:true,
+        depthWrite:false,
+        opacity:.7
+    }),
+
+    trees.length
+
+);
+
+scene.add(shadowBatch);
+
+const shadowDummy=new THREE.Object3D();
+
+for(const tree of trees){
+
+    shadowDummy.position.set(
+        tree.x+.65,
+        .018,
+        tree.z+.35
+    );
+
+    shadowDummy.rotation.x=-pi/2;
+
+    shadowDummy.scale.set(
+        6*tree.s,
+        5*tree.s,
+        1
+    );
+
+    shadowDummy.updateMatrix();
+
+    shadowBatch.setMatrixAt(
+        tree.i,
+        shadowDummy.matrix
+    );
+
+}
+
+shadowBatch.instanceMatrix.needsUpdate=true;
+
+// ШӨПТІҢ ТҮСТЕРІ
+
+grass.material.color.setHex(0xffffff);
+
+for(let i=0;i<grass.count;i++){
+
+    grass.setColorAt(
+
+        i,
+
+        new THREE.Color(
+            [
+                0x729840,
+                0x567932,
+                0x89a94b,
+                0x668638,
+                0x759343
+            ][Math.floor(rand(0,5))]
+        )
+
+    );
+
+}
+
+grass.instanceColor.needsUpdate=true;
+
+// БҰЛТТАР
+
+const clouds=[];
+
+const cloudGeometry=
+    new THREE.DodecahedronGeometry(1,0);
+
+const cloudMaterial=
+    new THREE.MeshBasicMaterial({
+        color:0xf0f4f8,
+        transparent:true,
+        opacity:.75,
+        depthWrite:false,
+        fog:false
+    });
+
+for(let i=0;i<12;i++){
+
+    const group=new THREE.Group();
+
+    for(let j=0;j<4;j++){
+
+        const cloud=new THREE.Mesh(
+            cloudGeometry,
+            cloudMaterial
+        );
+
+        cloud.position.set(
+            j*4,
+            rand(-1,1),
+            rand(-2,2)
+        );
+
+        cloud.scale.set(
+            rand(4,8),
+            rand(1.5,3),
+            rand(3,6)
+        );
+
+        group.add(cloud);
+
+    }
+
+    scene.add(group);
+
+    clouds.push({
+        group,
+        x:rand(-140,140),
+        z:rand(-140,140),
+        y:rand(50,80),
+        speed:rand(.35,.85)
+    });
+
+}
+
+// ЖҰЛДЫЗДАР
+
+const starPoints=[];
+
+for(let i=0;i<1400;i++){
+
+    const a=rand(0,pi*2);
+    const h=rand(.08,1);
+
+    const r=Math.sqrt(1-h*h);
+
+    starPoints.push(
+        Math.cos(a)*r*220,
+        h*220,
+        Math.sin(a)*r*220
+    );
+
+}
+
+const starGeometry=new THREE.BufferGeometry();
+
+starGeometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(
+        starPoints,3
+    )
+);
+
+const starMaterial=new THREE.PointsMaterial({
+    color:0xffffff,
+    size:.55,
+    transparent:true,
+    opacity:0,
+    fog:false,
+    depthWrite:false
+});
+
+const stars=new THREE.Points(
+    starGeometry,
+    starMaterial
+);
+
+scene.add(stars);
+
+// КҮН
+
+const sunBall=new THREE.Mesh(
+    new THREE.SphereGeometry(5,16,12),
+    new THREE.MeshBasicMaterial({
+        color:0xffe49b,
+        fog:false
+    })
+);
+
+scene.add(sunBall);
+
+// АЙ
+
+const moon=new THREE.Mesh(
+    new THREE.SphereGeometry(3.7,16,12),
+    new THREE.MeshBasicMaterial({
+        color:0xe7ecff,
+        fog:false
+    })
+);
+
+scene.add(moon);
+
+// АТМОСФЕРА
+
+const oldTime=updateTime;
+
+const sunsetColor=new THREE.Color(0xff9458);
+
+updateTime=function(){
+
+    oldTime();
+
+    const hour=(8+elapsed/10)%24;
+
+    const angle=(hour-6)/24*pi*2;
+
+    const daylight=clamp(
+        Math.sin(angle)*2+.12,0,1
+    );
+
+    const sunset=Math.max(
+        0,
+        1-Math.abs(hour-18)/1.8,
+        1-Math.abs(hour-6)/1.4
+    );
+
+    scene.background.lerp(
+        sunsetColor,
+        sunset*.68
+    );
+
+    scene.fog.color.copy(scene.background);
+
+    scene.fog.near=25+daylight*18;
+    scene.fog.far=85+daylight*70;
+
+    sky.intensity=.23+daylight*1.4;
+
+    sun.intensity=daylight*2.25;
+
+    sun.color.setHex(
+        sunset>.3?0xffb476:0xffefd8
+    );
+
+    sunBall.position.set(
+        camera.position.x+Math.cos(angle)*175,
+        Math.sin(angle)*175,
+        camera.position.z-40
+    );
+
+    moon.position.set(
+        camera.position.x-Math.cos(angle)*175,
+        -Math.sin(angle)*175,
+        camera.position.z+40
+    );
+
+    sunBall.visible=hour>=6 && hour<=18;
+    moon.visible=!sunBall.visible;
+
+    stars.position.copy(camera.position);
+
+    starMaterial.opacity=1-daylight;
+
+    stars.visible=daylight<.88;
+
+    cloudMaterial.opacity=.15+daylight*.6;
+
+    shadowBatch.material.opacity=
+        .25+daylight*.55;
+
+};
+
+// АҒАШ ШАПҚАНДАҒЫ ДЫБЫС
+
+let audioContext=null;
+
+function activateSound(){
+
+    try{
+
+        if(!audioContext){
+
+            const AC=window.AudioContext||
+                window.webkitAudioContext;
+
+            if(AC){
+                audioContext=new AC();
+            }
+
+        }
+
+        if(
+            audioContext &&
+            audioContext.state==="suspended"
+        ){
+            audioContext.resume();
+        }
+
+    }catch(e){}
+
+}
+
+document.addEventListener(
+    "pointerdown",
+    activateSound,
+    true
+);
+
+function woodSound(falling=false){
+
+    if(!audioContext)return;
+
+    try{
+
+        const t=audioContext.currentTime;
+
+        const osc=audioContext.createOscillator();
+
+        const gain=audioContext.createGain();
+
+        osc.type="triangle";
+
+        osc.frequency.setValueAtTime(
+            falling?95:190,t
+        );
+
+        osc.frequency.exponentialRampToValueAtTime(
+            falling?25:55,
+            t+(falling?.55:.13)
+        );
+
+        gain.gain.setValueAtTime(.22,t);
+
+        gain.gain.exponentialRampToValueAtTime(
+            .001,
+            t+(falling?.8:.18)
+        );
+
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+
+        osc.start(t);
+        osc.stop(t+1);
+
+    }catch(e){}
+
+}
+
+// АҒАШ ЖАҢҚАЛАРЫ
+
+const chipGeometry=new THREE.BoxGeometry(
+    .09,.07,.18
+);
+
+const chipMaterial=
+    new THREE.MeshLambertMaterial({
+        color:0xc58d53
+    });
+
+function createChips(tree){
+
+    for(let i=0;i<9;i++){
+
+        if(chips.length>=65)break;
+
+        const chip=new THREE.Mesh(
+            chipGeometry,
+            chipMaterial
+        );
+
+        chip.position.set(
+            tree.x+rand(-.2,.2),
+            rand(.9,1.65),
+            tree.z+rand(-.2,.2)
+        );
+
+        scene.add(chip);
+
+        chips.push({
+            mesh:chip,
+            vx:rand(-3,3),
+            vy:rand(1,4.5),
+            vz:rand(-3,3),
+            life:rand(.4,.9)
+        });
+
+    }
+
+}
+
+// АҒАШТЫ ШАЙҚАУ ЖӘНЕ ҚҰЛАТУ
+
+const treeMotion=new Map();
+
+const rootMatrix=new THREE.Matrix4();
+const partMatrix=new THREE.Matrix4();
+const finalMatrix=new THREE.Matrix4();
+
+const rotationMatrix=new THREE.Matrix4();
+
+const heights=[2,5,7,9];
+
+function transformTree(tree,axis,angle){
+
+    rootMatrix.makeTranslation(
+        tree.x,0,tree.z
+    );
+
+    rotationMatrix.makeRotationAxis(axis,angle);
+
+    rootMatrix.multiply(rotationMatrix);
+
+    for(let i=0;i<4;i++){
+
+        partMatrix.makeScale(
+            tree.s,tree.s,tree.s
+        );
+
+        partMatrix.setPosition(
+            0,heights[i]*tree.s,0
+        );
+
+        finalMatrix.multiplyMatrices(
+            rootMatrix,
+            partMatrix
+        );
+
+        treeBatches[i].setMatrixAt(
+            tree.i,
+            finalMatrix
+        );
+
+        treeBatches[i].instanceMatrix.needsUpdate=true;
+
+    }
+
+}
+
+function treeHit(tree,fallen){
+
+    const dx=tree.x-camera.position.x;
+    const dz=tree.z-camera.position.z;
+
+    const axis=new V(
+        dz,0,-dx
+    );
+
+    if(axis.length()<.001){
+        axis.set(1,0,0);
+    }
+
+    axis.normalize();
+
+    treeMotion.set(tree.i,{
+        tree,
+        axis,
+        time:0,
+        fallen
+    });
+
+    if(fallen){
+
+        transformTree(tree,axis,0);
+
+        hide(shadowBatch,tree.i);
+
+        woodSound(true);
+
+    }else{
+
+        woodSound(false);
+
+    }
+
+    createChips(tree);
+
+}
+
+// НАҚТЫРАҚ НЫСАНАҒА АЛУ
+
+const originalTarget=target;
+
+target=function(){
+
+    const obj=originalTarget();
+
+    if(!obj || obj.type!=="tree"){
+        return obj;
+    }
+
+    const dx=obj.x-camera.position.x;
+    const dz=obj.z-camera.position.z;
+
+    const d=Math.hypot(dx,dz);
+
+    if(d>3.25)return null;
+
+    const forward=
+        -dx*Math.sin(yaw)-
+        dz*Math.cos(yaw);
+
+    const sideways=Math.abs(
+        dx*Math.cos(yaw)-
+        dz*Math.sin(yaw)
+    );
+
+    if(
+        forward<0 ||
+        sideways>1.05 ||
+        pitch>1.05 ||
+        pitch< -1.05
+    ){
+        return null;
+    }
+
+    return obj;
+
+};
+
+// ЖАҢА БАЛТА ЖҮЙЕСІ
+
+const previousAttackV5=attack;
+
+let impactTime=0;
+
+attack=function(){
+
+    if(
+        !playing ||
+        panelOpen() ||
+        cooldown>0
+    ){
+        return;
+    }
+
+    const tree=target();
+
+    if(
+        tree &&
+        tree.type==="tree" &&
+        axe.visible &&
+        energy<6
+    ){
+
+        message("⚡ Шаршадың! Демал.");
+
+        return;
+
+    }
+
+    const oldHP=tree?tree.hp:null;
+
+    previousAttackV5();
+
+    if(
+        tree &&
+        tree.type==="tree" &&
+        tree.hp!==oldHP
+    ){
+
+        energy=Math.max(0,energy-6);
+
+        impactTime=.32;
+
+        treeHit(tree,!tree.active);
+
+        if(tree.active){
+
+            message(
+                "🪓 Ағаш: "+
+                Math.ceil(tree.hp)+"/5"
+            );
+
+        }else{
+
+            message("🪵 +5 ағаш");
+
+        }
+
+    }
+
+};
+
+$("attack").onpointerdown=attack;
+
+// ОТТЫ ЖАҚСАРТУ
+
+const extraFires=new Set();
+
+function improveFire(f){
+
+    if(extraFires.has(f))return;
+
+    extraFires.add(f);
+
+    const insideFlame=new THREE.Mesh(
+
+        new THREE.ConeGeometry(.34,1.3,6),
+
+        new THREE.MeshBasicMaterial({
+            color:0xffe065
+        })
+
+    );
+
+    insideFlame.position.set(
+        f.x,.7,f.z+.23
+    );
+
+    scene.add(insideFlame);
+
+    f.inner=insideFlame;
+
+    f.smoke=[];
+
+    const smokeMaterial=
+        new THREE.MeshBasicMaterial({
+            color:0x777777,
+            transparent:true,
+            opacity:.22,
+            depthWrite:false
+        });
+
+    const smokeGeometry=
+        new THREE.DodecahedronGeometry(.3,0);
+
+    for(let i=0;i<5;i++){
+
+        const smoke=new THREE.Mesh(
+            smokeGeometry,
+            smokeMaterial
+        );
+
+        scene.add(smoke);
+
+        f.smoke.push(smoke);
+
+    }
+
+}
+
+function updateFire(f){
+
+    improveFire(f);
+
+    f.inner.scale.y=
+        1+Math.sin(elapsed*15)*.18;
+
+    for(let i=0;i<f.smoke.length;i++){
+
+        const smoke=f.smoke[i];
+
+        const t=(elapsed*.45+i*.2)%1;
+
+        smoke.position.set(
+            f.x+Math.sin(t*5+i)*.3+t*.7,
+            1.3+t*3.2,
+            f.z+Math.cos(t*5+i)*.22
+        );
+
+        smoke.scale.setScalar(.35+t*1.1);
+
+    }
+
+}
+
+// ТҮНДЕ ТОҢУ
+
+let coldWarning=false;
+let warnedNight=-1;
+
+function updateTemperature(dt){
+
+    const hour=(8+elapsed/10)%24;
+
+    const night=hour>=19 || hour<6;
+
+    const day=Math.floor(elapsed/240)+1;
+
+    const nearFire=fires.some(f=>
+
+        Math.hypot(
+            f.x-camera.position.x,
+            f.z-camera.position.z
+        )<6
+
+    );
+
+    const home=houses.some(h=>{
+
+        const p=localPoint(
+            h,
+            camera.position.x,
+            camera.position.z
+        );
+
+        return Math.abs(p.x)<3.8 &&
+            Math.abs(p.z)<3.8;
+
+    });
+
+    if(nearFire || home){
+
+        temperature+=dt*7;
+
+    }else if(night){
+
+        temperature-=dt*(
+            1.35+Math.min(day*.12,1.5)
+        );
+
+    }else{
+
+        temperature+=dt*1.4;
+
+    }
+
+    temperature=clamp(temperature,0,100);
+
+    if(temperature<=0){
+
+        health=Math.max(0,health-dt*3);
+
+    }
+
+    if(temperature<30 && !coldWarning){
+
+        coldWarning=true;
+
+        announce("🥶 Тоңып жатырсың! От жақ!");
+
+    }
+
+    if(temperature>50){
+
+        coldWarning=false;
+
+    }
+
+    if(
+        hour>=17.5 &&
+        hour<19 &&
+        warnedNight!==day
+    ){
+
+        warnedNight=day;
+
+        announce(
+            "🌙 Түн жақындады! Үй сал немесе от жақ."
+        );
+
+    }
+
+    $("temperature").style.width=
+        temperature+"%";
+
+    $("temperature").style.background=
+        temperature<25?
+        "#ff5252":"#60cdf7";
+
+    coldEffect.style.opacity=
+        String(Math.max(0,(40-temperature)/55));
+
+}
+
+// КҮН САЙЫН ҚИЫНДАУ
+
+function hardSurvival(dt){
+
+    difficultyDay=Math.floor(elapsed/240)+1;
+
+    const multiplier=1+
+        Math.min((difficultyDay-1)*.08,1);
+
+    food=Math.max(
+        0,
+        food-dt*.13*multiplier
+    );
+
+    water=Math.max(
+        0,
+        water-dt*.17*multiplier
+    );
+
+    if(food<15 && water<15){
+
+        health=Math.max(0,health-dt*.35);
+
+    }
+
+}
+
+// ЖАҢА МӘЗІР
+
+const menu=document.getElementById("menu");
+
+const titleInfo=document.createElement("div");
+
+titleInfo.id="survivalInfo";
+
+titleInfo.textContent="☠ HARD SURVIVAL";
+
+menu.insertBefore(titleInfo,$("play"));
+
+$("info").textContent=
+    "🌲 Үлкен әлем • Қауіпті түндер";
+
+const paragraphs=menu.querySelectorAll("p");
+
+if(paragraphs.length){
+
+    paragraphs[paragraphs.length-1].textContent=
+        "NURASYL GAMES • V0.5";
+
+}
+
+document.title="QARA FOREST V0.5";
+
+// ГРАФИКА ЦИКЛІ
+
+let last=performance.now();
+
+function updateGraphics(){
+
+    requestAnimationFrame(updateGraphics);
+
+    const now=performance.now();
+
+    const dt=Math.min(
+        (now-last)/1000,
+        .05
+    );
+
+    last=now;
+
+    if(!playing || panelOpen())return;
+
+    updateTemperature(dt);
+
+    hardSurvival(dt);
+
+    // БҰЛТТАРДЫҢ ҚОЗҒАЛЫСЫ
+
+    for(const c of clouds){
+
+        c.x+=dt*c.speed;
+
+        if(c.x>140)c.x=-140;
+
+        c.group.position.set(
+            camera.position.x+c.x,
+            c.y,
+            camera.position.z+c.z
+        );
+
+    }
+
+    // АҒАШТЫҢ БЕРІКТІГІ
+
+    const selected=target();
+
+    if(
+        selected &&
+        selected.type==="tree" &&
+        axe.visible
+    ){
+
+        treeUI.style.display="block";
+
+        $("treeLabel").textContent=
+            "🌲 Ағаш "+
+            Math.ceil(selected.hp)+"/5";
+
+        $("treeFill").style.width=
+            selected.hp/5*100+"%";
+
+        $("cross").style.color="#b4ff83";
+
+    }else{
+
+        treeUI.style.display="none";
+
+        $("cross").style.color="white";
+
+    }
+
+    // БАЛТА СЕРМЕУ
+
+    impactTime=Math.max(0,impactTime-dt);
+
+    if(axe.visible){
+
+        const power=Math.sin(
+            impactTime/.32*pi
+        );
+
+        axe.position.x=.39-power*.22;
+
+        axe.position.z=-.74-power*.32;
+
+        axe.rotation.z=-.25+power*.7;
+
+        axe.rotation.x=-power*1.25;
+
+    }
+
+    // ҚҰЛАП ЖАТҚАН АҒАШТАР
+
+    for(const [id,m] of treeMotion){
+
+        m.time+=dt;
+
+        if(m.fallen){
+
+            const p=Math.min(1,m.time/1.1);
+
+            const angle=p*p*pi/2;
+
+            transformTree(
+                m.tree,
+                m.axis,
+                angle
+            );
+
+            if(m.time>1.35){
+
+                for(const b of treeBatches){
+
+                    hide(b,m.tree.i);
+
+                }
+
+                treeMotion.delete(id);
+
+            }
+
+        }else{
+
+            const angle=
+                Math.sin(m.time*28)*
+                .055*
+                Math.exp(-m.time*7);
+
+            transformTree(
+                m.tree,
+                m.axis,
+                angle
+            );
+
+            if(m.time>.6){
+
+                transformTree(
+                    m.tree,
+                    m.axis,
+                    0
+                );
+
+                treeMotion.delete(id);
+
+            }
+
+        }
+
+    }
+
+    // АҒАШ ЖАҢҚАЛАРЫ
+
+    for(let i=chips.length-1;i>=0;i--){
+
+        const c=chips[i];
+
+        c.life-=dt;
+        c.vy-=10*dt;
+
+        c.mesh.position.x+=c.vx*dt;
+        c.mesh.position.y+=c.vy*dt;
+        c.mesh.position.z+=c.vz*dt;
+
+        c.mesh.rotation.x+=dt*8;
+        c.mesh.rotation.z+=dt*6;
+
+        if(
+            c.life<=0 ||
+            c.mesh.position.y<0
+        ){
+
+            scene.remove(c.mesh);
+
+            chips.splice(i,1);
+
+        }
+
+    }
+
+    for(const f of fires){
+
+        updateFire(f);
+
+    }
+
+}
+
+updateTime();
+
+updateGraphics();
+
+window.v05Ready=true;
+
+}
+
+// АЛДЫҢҒЫ ОЙЫН НҰСҚАЛАРЫН БІРІКТІРУ
+
+async function loadGame(){
+
+const status=document.getElementById("status");
+
+const progress=document.getElementById("progress");
+
+try{
+
+    status.textContent="V0.3 картасы жүктелуде...";
+
+    progress.style.width="20%";
+
+    const results=await Promise.all([
+        fetch("./v03.html",{cache:"no-cache"}),
+        fetch("./v04.html",{cache:"no-cache"})
+    ]);
+
+    if(!results[0].ok){
+
+        throw Error("v03.html табылмады");
+
+    }
+
+    if(!results[1].ok){
+
+        throw Error("v04.html табылмады");
+
+    }
+
+    const html3=await results[0].text();
+    const html4=await results[1].text();
+
+    progress.style.width="40%";
+
+    status.textContent="Үлкен карта жасалуда...";
+
+    const parser=new DOMParser();
+
+    const doc3=parser.parseFromString(
+        html3,"text/html"
+    );
+
+    const doc4=parser.parseFromString(
+        html4,"text/html"
+    );
+
+    const mainScript=Array.from(
+        doc3.scripts
+    ).find(s=>
+        s.textContent.includes("function buildHouse")
+    );
+
+    const wildlifeScript=Array.from(
+        doc4.scripts
+    ).find(s=>
+        s.textContent.includes(
+            "function installWildUpdate"
+        )
+    );
+
+    if(!mainScript || !wildlifeScript){
+
+        throw Error(
+            "Алдыңғы нұсқаның коды сәйкес келмейді"
+        );
+
+    }
+
+    let base=mainScript.textContent;
+
+    // АҒАШ САНЫ
+
+    base=base.replace(/\b250\b/g,"2250");
+
+    // КАРТА ӨЛШЕМІ
+
+    base=base.replace(
+        /PlaneGeometry\(\s*320\s*,\s*320\s*\)/g,
+        "PlaneGeometry(850,850)"
+    );
+
+    base=base.replace(
+        /locationXZ\(\s*120\s*\)/g,
+        "locationXZ(360)"
+    );
+
+    base=base.replace(
+        /locationXZ\(\s*115\s*\)/g,
+        "locationXZ(350)"
+    );
+
+    base=base.replace(
+        /locationXZ\(\s*110\s*\)/g,
+        "locationXZ(340)"
+    );
+
+    base=base.replace(
+        /Math\.abs\(([xz])\)\s*>\s*120/g,
+        "Math.abs($1)>360"
+    );
+
+    base=base.replace(
+        /Math\.abs\(([xz])\)\s*>\s*113/g,
+        "Math.abs($1)>353"
+    );
+
+    // ТАСТАР
+
+    base=base.replace(
+        /0x797e78\s*,\s*85/g,
+        "0x797e78,520"
+    );
+
+    base=base.replace(
+        /i\s*<\s*85\s*;/g,
+        "i<520;"
+    );
+
+    // ЖИДЕКТЕР
+
+    base=base.replace(
+        /0x306529\s*,\s*65/g,
+        "0x306529,260"
+    );
+
+    base=base.replace(
+        /0xef3445\s*,\s*195/g,
+        "0xef3445,780"
+    );
+
+    base=base.replace(
+        /i\s*<\s*65\s*;/g,
+        "i<260;"
+    );
+
+    // ШӨП
+
+    base=base.replace(
+        /\b1200\b/g,
+        "12000"
+    );
+
+    base=base.replace(
+        /random\(\s*-115\s*,\s*115\s*\)/g,
+        "random(-355,355)"
+    );
+
+    // ТАУЛАР
+
+    base=base.replace(
+        /\*\s*148\b/g,
+        "*395"
+    );
+
+    base=base.replace(
+        /random\(\s*24\s*,\s*60\s*\)/g,
+        "random(40,95)"
+    );
+
+    // ӨНІМДІЛІК
+
+    base=base.replace(
+        /Math\.min\(devicePixelRatio,\s*1\.4\)/g,
+        "Math.min(devicePixelRatio,1.25)"
+    );
+
+    // ҚАЙТА БАСТАУ
+
+    base=base.replace(
+        /location\.reload\(\)/g,
+        "parent.location.reload()"
+    );
+
+    if(
+        !base.includes("locationXZ(360)") ||
+        !base.includes("PlaneGeometry(850,850)") ||
+        !base.includes("2250") ||
+        !base.includes("i<520;") ||
+        !base.includes("i<260;")
+    ){
+
+        throw Error(
+            "V0.3 карта коды өзгерген. Тексеру қажет."
+        );
+
+    }
+
+    mainScript.textContent=base;
+
+    progress.style.width="65%";
+
+    status.textContent="Жануарлар қосылуда...";
+
+    // V0.4 ЖАНУАРЛАРЫ
+
+    let wild=wildlifeScript.textContent;
+
+    const start=wild.indexOf(
+        "function installWildUpdate"
+    );
+
+    const end=wild.indexOf(
+        "const game=document.getElementById",
+        start
+    );
+
+    if(start<0 || end<0){
+
+        throw Error(
+            "V0.4 жануарлар коды табылмады"
+        );
+
+    }
+
+    wild=wild.slice(start,end);
+
+    // ЖАНУАРЛАР САНЫ
+
+    wild=wild.replace(
+        /count:\s*8\s*,/,
+        "count:25,"
+    );
+
+    wild=wild.replace(
+        /count:\s*3\s*,/,
+        "count:8,"
+    );
+
+    wild=wild.replace(
+        /count:\s*10\s*,/,
+        "count:25,"
+    );
+
+    wild=wild.replace(
+        /count:\s*15\s*,/,
+        "count:40,"
+    );
+
+    wild=wild.replace(
+        /count:\s*5\s*,/,
+        "count:12,"
+    );
+
+    // ЖАНУАРЛАРДЫҢ КҮШІ
+
+    wild=wild.replace(
+        /damage:\s*12\s*,/g,
+        "damage:20,"
+    );
+
+    wild=wild.replace(
+        /damage:\s*25\s*,/g,
+        "damage:38,"
+    );
+
+    wild=wild.replace(
+        /damage:\s*16\s*,/g,
+        "damage:24,"
+    );
+
+    wild=wild.replace(
+        /detect\s*=\s*25\s*;/g,
+        "detect=35;"
+    );
+
+    wild=wild.replace(
+        /random\(\s*-105\s*,\s*105\s*\)/g,
+        "random(-340,340)"
+    );
+
+    wild=wild.replace(
+        /Math\.abs\((nextX|nextZ)\)\s*<\s*115/g,
+        "Math.abs($1)<355"
+    );
+
+    wild=wild.replace(
+        /distance\s*<\s*75\s*;/g,
+        "distance<65;"
+    );
+
+    wild=wild.replace(
+        /distance\s*>\s*75\s*\)/g,
+        "distance>65)"
+    );
+
+    const animalScript=doc3.createElement("script");
+
+    animalScript.textContent=
+        wild+"\ninstallWildUpdate();";
+
+    doc3.body.appendChild(animalScript);
+
+    progress.style.width="85%";
+
+    status.textContent="Графика жаңартылуда...";
+
+    const newScript=doc3.createElement("script");
+
+    newScript.textContent=
+        "("+graphicsUpdate.toString()+")();";
+
+    doc3.body.appendChild(newScript);
+
+    const frame=document.getElementById("game");
+
+    frame.onload=()=>{
+
+        try{
+
+            const w=frame.contentWindow;
+
+            if(!w.THREE){
+
+                throw Error(
+                    "Three.js жүктелмеді. Интернетті тексер."
+                );
+
+            }
+
+            if(!w.wildUpdateInstalled){
+
+                throw Error(
+                    "Жануарлар қосылмады. V0.4 тексер."
+                );
+
+            }
+
+            if(!w.v05Ready){
+
+                throw Error(
+                    "V0.5 графикасында қате шықты."
+                );
+
+            }
+
+            progress.style.width="100%";
+
+            status.textContent="Ойын дайын!";
+
+            setTimeout(()=>{
+
+                document.getElementById(
+                    "loading"
+                ).style.display="none";
+
+            },500);
+
+        }catch(err){
+
+            status.textContent="Қате: "+err.message;
+
+        }
+
+    };
+
+    frame.srcdoc=
+        "<!DOCTYPE html>\n"+
+        doc3.documentElement.outerHTML;
+
+}catch(err){
+
+    status.textContent="Қате: "+err.message;
+
+    progress.style.background="#e64b4b";
+
+}
+
+}
+
+loadGame();
+
+</script>
+
+</body>
+</html>
