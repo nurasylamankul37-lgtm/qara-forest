@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>QARA FOREST V0.6</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+background:#08150d;
+color:white;
+font-family:Arial,sans-serif;
+overflow:hidden;
+}
+
+iframe{
+position:fixed;
+inset:0;
+width:100%;
+height:100%;
+border:0;
+}
+
+#loading{
+position:fixed;
+inset:0;
+z-index:100;
+background:radial-gradient(
+ellipse at center,
+#23462c,
+#07120b
+);
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:18px;
+text-align:center;
+padding:25px;
+}
+
+#loading h1{
+font-size:clamp(30px,7vw,65px);
+color:#b8ed8c;
+letter-spacing:3px;
+}
+
+#status{
+color:#d8ebcc;
+line-height:1.6;
+font-size:15px;
+}
+
+#loading small{
+color:#a6c49a;
+letter-spacing:2px;
+}
+</style>
+</head>
+
+<body>
+
+<iframe id="game" title="QARA FOREST"></iframe>
+
+<div id="loading">
+<div style="font-size:65px">🌲</div>
+<h1>QARA FOREST</h1>
+<small>MYSTERIOUS WORLD</small>
+<div id="status">Әлем жүктелуде...</div>
+<small>NURASYL GAMES • V0.6</small>
+</div>
+
+<script>
+
+function installV06(){
+
+if(window.v06Ready)return;
+
+const R=(a,b)=>a+Math.random()*(b-a);
+
+const V=THREE.Vector3;
+
+const PI=Math.PI;
+
+const hud=$("hud");
+
+const css=document.createElement("style");
+
+css.textContent=`
+
+#eat,
+#fire,
+#run,
+#home,
+#torch,
+#wildButton,
+#weaponButton{
+display:none!important;
+}
+
+#bag{
+position:absolute!important;
+left:auto!important;
+top:auto!important;
+right:max(112px,env(safe-area-inset-right))!important;
+bottom:33px!important;
+width:59px!important;
+height:59px!important;
+border-radius:50%!important;
+background:#15261ed9;
+font-size:27px!important;
+}
+
+#attack{
+right:max(20px,env(safe-area-inset-right))!important;
+bottom:25px!important;
+background:#17291dcc;
+}
+
+#jump{
+right:max(29px,env(safe-area-inset-right))!important;
+bottom:115px!important;
+}
+
+#pause{
+right:max(12px,env(safe-area-inset-right))!important;
+top:12px!important;
+width:38px!important;
+height:38px!important;
+font-size:17px!important;
+}
+
+#time{
+left:50%!important;
+right:auto!important;
+top:10px!important;
+transform:translateX(-50%);
+background:#101c13a8;
+font-size:12px;
+}
+
+#stats{
+background:#0c160da1;
+padding:6px;
+border-radius:10px;
+}
+
+#resources{
+font-size:13px;
+padding:8px 12px;
+}
+
+#miniMap{
+position:absolute!important;
+inset:auto!important;
+top:10px!important;
+right:max(60px,calc(env(safe-area-inset-right) + 50px))!important;
+width:90px!important;
+height:90px!important;
+border-radius:50%;
+border:2px solid #d8e5bd99;
+background:#17301d;
+pointer-events:auto;
+z-index:15;
+}
+
+#contextAction{
+position:absolute;
+left:50%;
+bottom:70px;
+transform:translateX(-50%);
+padding:13px 20px;
+border-radius:12px;
+background:#8bc85d;
+color:#10200e;
+font-size:15px;
+font-weight:bold;
+pointer-events:auto;
+display:none;
+white-space:nowrap;
+z-index:30;
+}
+
+#quickMenu{
+position:fixed;
+inset:0;
+display:none;
+align-items:center;
+justify-content:center;
+background:#0009;
+z-index:110;
+}
+
+#quickWindow{
+width:min(520px,92vw);
+max-height:90vh;
+max-height:90dvh;
+overflow-y:auto;
+touch-action:pan-y;
+background:linear-gradient(
+145deg,#192c20,#0e1912
+);
+border:1px solid #83a96a;
+border-radius:20px;
+padding:16px;
+}
+
+#quickHeader{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:12px;
+color:#cbeca8;
+}
+
+#quickHeader h2{
+font-size:19px;
+}
+
+#quickClose{
+width:38px;
+height:38px;
+background:#783931;
+font-size:20px;
+}
+
+#quickGrid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:9px;
+}
+
+.quickItem{
+background:#ffffff0c;
+border:1px solid #ffffff20;
+border-radius:13px;
+padding:13px 6px;
+color:white;
+font-size:14px;
+min-height:65px;
+}
+
+.quickItem span{
+font-size:25px;
+display:block;
+margin-bottom:5px;
+}
+
+#quickResources{
+background:#0003;
+padding:10px;
+text-align:center;
+margin-bottom:10px;
+border-radius:10px;
+font-size:14px;
+}
+
+#worldMenu{
+display:none;
+position:fixed;
+inset:0;
+background:#07110bf5;
+z-index:120;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+gap:10px;
+}
+
+#bigMap{
+position:static!important;
+width:min(73vh,85vw)!important;
+height:min(73vh,85vw)!important;
+border:2px solid #739458;
+border-radius:15px;
+}
+
+#mapClose{
+padding:12px 40px;
+background:#78ad50;
+color:#16230d;
+}
+
+#weather{
+position:absolute;
+top:62px;
+left:50%;
+transform:translateX(-50%);
+color:#fff;
+font-size:12px;
+text-shadow:0 2px 4px #000;
+}
+
+#monsterHP{
+display:none;
+position:absolute;
+left:50%;
+top:24%;
+transform:translateX(-50%);
+background:#300b0cdd;
+border:1px solid #b52a2a;
+padding:10px 18px;
+border-radius:12px;
+font-size:14px;
+color:#ffb3a9;
+text-align:center;
+}
+
+#lightning{
+position:absolute;
+inset:0;
+background:#e5efff;
+opacity:0;
+pointer-events:none;
+transition:opacity .25s;
+}
+
+@media(max-height:450px){
+
+#miniMap{
+width:76px!important;
+height:76px!important;
+}
+
+#bag{
+width:52px!important;
+height:52px!important;
+right:102px!important;
+}
+
+#jump{
+bottom:105px!important;
+}
+
+#contextAction{
+bottom:55px;
+font-size:13px;
+}
+
+#quickWindow{
+padding:12px;
+}
+
+.quickItem{
+min-height:54px;
+padding:8px;
+}
+
+#weather{
+top:56px;
+}
+
+}
+
+`;
+
+document.head.appendChild(css);
+
+// ИНТЕРФЕЙС
+
+function add(tag,id,parent=hud){
+
+    const el=document.createElement(tag);
+
+    el.id=id;
+    parent.appendChild(el);
+
+    return el;
+
+}
+
+const mini=add("canvas","miniMap");
+
+mini.width=220;
+mini.height=220;
+
+const contextButton=add(
+    "button","contextAction"
+);
+
+const weatherUI=add("div","weather");
+
+const monsterUI=add("div","monsterHP");
+
+const lightning=add("div","lightning");
+
+const quick=add(
+    "div","quickMenu",document.body
+);
+
+quick.innerHTML=`
+
+<div id="quickWindow">
+
+<div id="quickHeader">
+<h2>🎒 СӨМКЕ</h2>
+<button id="quickClose">✕</button>
+</div>
+
+<div id="quickResources"></div>
+
+<div id="quickGrid"></div>
+
+</div>
+
+`;
+
+const worldMenu=add(
+    "div","worldMenu",document.body
+);
+
+worldMenu.innerHTML=`
+
+<h3>🗺️ QARA FOREST</h3>
+
+<canvas id="bigMap"
+width="600" height="600"></canvas>
+
+<button id="mapClose">ЖАБУ</button>
+
+`;
+
+const bigMap=$("bigMap");
+
+const oldPanelOpen=panelOpen;
+
+panelOpen=function(){
+
+    return oldPanelOpen() ||
+        quick.style.display==="flex" ||
+        worldMenu.style.display==="flex";
+
+};
+
+const originalClose=closePanel;
+
+closePanel=function(){
+
+    quick.style.display="none";
+
+    worldMenu.style.display="none";
+
+    originalClose();
+
+};
+
+function closeQuick(){
+
+    quick.style.display="none";
+
+}
+
+function openQuick(){
+
+    if(!playing)return;
+
+    resetControls();
+
+    $("quickResources").textContent=
+        "🪵 "+inv.wood+
+        "　🪨 "+inv.stone+
+        "　🍓 "+inv.berries+
+        "　🪢 "+inv.rope;
+
+    quick.style.display="flex";
+
+}
+
+$("bag").onclick=openQuick;
+
+$("quickClose").onclick=closeQuick;
+
+function menuItem(icon,name,action){
+
+    const button=document.createElement("button");
+
+    button.className="quickItem";
+
+    button.innerHTML=
+        "<span>"+icon+"</span>"+name;
+
+    button.onclick=()=>{
+
+        closeQuick();
+        action();
+
+    };
+
+    $("quickGrid").appendChild(button);
+
+}
+
+menuItem("🎒","Заттар",()=>openPanel("items"));
+
+menuItem("🛠️","Крафт",()=>openPanel("craft"));
+
+menuItem("🏠","Құрылыс",()=>openPanel("build"));
+
+menuItem(
+    "🐺","Аңшы сөмкесі",
+    ()=>$("wildButton").click()
+);
+
+menuItem(
+    "🏹","Қару ауыстыру",
+    ()=>$("weaponButton").click()
+);
+
+menuItem("🍓","Жидек жеу",eat);
+
+menuItem("🔥","От жағу",createFire);
+
+menuItem("🔦","Алау",()=>{
+
+    if(inv.torch){
+
+        $("torch").click();
+
+    }else{
+
+        message("Алдымен алау жаса!");
+
+    }
+
+});
+
+menuItem("🗺️","Үлкен карта",openMap);
+
+menuItem("Ⅱ","Пауза",pause);
+
+function openMap(){
+
+    if(!playing)return;
+
+    resetControls();
+
+    worldMenu.style.display="flex";
+
+    drawMap(bigMap,true);
+
+}
+
+mini.onclick=openMap;
+
+$("mapClose").onclick=()=>{
+
+    worldMenu.style.display="none";
+
+};
+
+// ЖАҢА ОРЫНДАР
+
+const places=[
+
+    {x:-85,z:-75,icon:"🏚️",name:"Ауыл"},
+
+    {x:125,z:-135,icon:"🏭",name:"Зертхана"},
+
+    {x:-95,z:95,icon:"🛩️",name:"Ұшақ"},
+
+    {x:-150,z:-165,icon:"🕳️",name:"Үңгір"},
+
+    {x:70,z:-35,icon:"🌊",name:"Көл"}
+
+];
+
+const buildings=[];
+
+const chests=[];
+
+const worldGroup=new THREE.Group();
+
+scene.add(worldGroup);
+
+// ӨЗЕННІҢ БАҒЫТЫ
+
+function riverX(z){
+
+    return 70+
+        Math.sin(z*.027)*15+
+        Math.sin(z*.055)*5;
+
+}
+
+function isWater(x,z){
+
+    const lake=
+        Math.pow((x-70)/29,2)+
+        Math.pow((z+35)/23,2)<1;
+
+    const river=
+        z>=-35 &&
+        Math.abs(x-riverX(z))<4.5;
+
+    return lake||river;
+
+}
+
+function nearWater(x,z){
+
+    const lake=
+        Math.pow((x-70)/32,2)+
+        Math.pow((z+35)/26,2)<1;
+
+    const river=
+        z>=-38 &&
+        Math.abs(x-riverX(z))<7;
+
+    return lake||river;
+
+}
+
+// КӨЛ
+
+const waterMaterial=new THREE.MeshPhongMaterial({
+
+    color:0x2788aa,
+    transparent:true,
+    opacity:.88,
+    shininess:95,
+    specular:0xa7eaff,
+    side:THREE.DoubleSide
+
+});
+
+const lake=new THREE.Mesh(
+    new THREE.CircleGeometry(1,48),
+    waterMaterial
+);
+
+lake.rotation.x=-PI/2;
+
+lake.scale.set(29,23,1);
+
+lake.position.set(70,.095,-35);
+
+worldGroup.add(lake);
+
+// ӨЗЕН
+
+const riverPoints=[];
+const riverIndices=[];
+
+for(let i=0;i<=200;i++){
+
+    const z=-35+i*2;
+    const x=riverX(z);
+
+    riverPoints.push(
+        x-4.5,.09,z,
+        x+4.5,.09,z
+    );
+
+    if(i<200){
+
+        const n=i*2;
+
+        riverIndices.push(
+            n,n+2,n+1,
+            n+1,n+2,n+3
+        );
+
+    }
+
+}
+
+const riverGeometry=new THREE.BufferGeometry();
+
+riverGeometry.setAttribute(
+
+    "position",
+
+    new THREE.Float32BufferAttribute(
+        riverPoints,3
+    )
+
+);
+
+riverGeometry.setIndex(riverIndices);
+
+riverGeometry.computeVertexNormals();
+
+const river=new THREE.Mesh(
+    riverGeometry,
+    waterMaterial
+);
+
+worldGroup.add(river);
+
+// СУДЫҢ ЖАРҚЫЛЫ
+
+const ripples=[];
+
+const rippleMaterial=new THREE.MeshBasicMaterial({
+
+    color:0xc0edfa,
+    transparent:true,
+    opacity:.4,
+    depthWrite:false
+
+});
+
+const rippleGeometry=new THREE.PlaneGeometry(
+    1,.1
+);
+
+for(let i=0;i<45;i++){
+
+    const angle=R(0,PI*2);
+    const radius=R(.15,.92);
+
+    const p=new THREE.Mesh(
+        rippleGeometry,
+        rippleMaterial
+    );
+
+    p.rotation.x=-PI/2;
+
+    p.position.set(
+        70+Math.cos(angle)*27*radius,
+        .13,
+        -35+Math.sin(angle)*21*radius
+    );
+
+    p.scale.x=R(.5,2.7);
+
+    worldGroup.add(p);
+
+    ripples.push(p);
+
+}
+
+// ОРЫНДАРДЫ АҒАШТАН ТАЗАЛАУ
+
+function clearArea(x,z){
+
+    if(isWater(x,z))return true;
+
+    for(const p of places){
+
+        if(p.icon==="🌊")continue;
+
+        const radius=
+            p.icon==="🏚️"?29:19;
+
+        if(
+            Math.hypot(x-p.x,z-p.z)<radius
+        ){
+            return true;
+        }
+
+    }
+
+    return false;
+
+}
+
+for(const t of trees){
+
+    if(!clearArea(t.x,t.z))continue;
+
+    t.active=false;
+
+    for(const b of [
+        trunks,leaves1,leaves2,leaves3
+    ]){
+
+        hide(b,t.i);
+
+    }
+
+}
+
+for(const r of rocks){
+
+    if(clearArea(r.x,r.z)){
+
+        r.active=false;
+        hide(rockBatch,r.i);
+
+    }
+
+}
+
+for(const b of bushes){
+
+    if(!clearArea(b.x,b.z))continue;
+
+    b.active=false;
+
+    hide(bushBatch,b.i);
+
+    for(let j=0;j<3;j++){
+
+        hide(berryBatch,b.i*3+j);
+
+    }
+
+}
+
+// ҚАБЫРҒАЛАР
+
+function wall(x,z,w,d,h,color){
+
+    const p=box(
+        worldGroup,
+        x,h/2,z,
+        w,h,d,color
+    );
+
+    buildings.push({
+        x,z,w,d
+    });
+
+    return p;
+
+}
+
+// ТАСТАЛҒАН ҮЙ
+
+function abandonedHouse(x,z){
+
+    const woodColor=0x69503a;
+
+    box(
+        worldGroup,
+        x,.1,z,
+        9,.2,9,
+        0x725238
+    );
+
+    wall(x,z-4.5,9,.35,4,woodColor);
+
+    wall(x-4.5,z,.35,9,4,woodColor);
+
+    wall(x+4.5,z,.35,9,4,woodColor);
+
+    wall(x-3,z+4.5,3,.35,4,woodColor);
+
+    wall(x+3,z+4.5,3,.35,4,woodColor);
+
+    for(const s of [-1,1]){
+
+        const roof=box(
+            worldGroup,
+            x+s*2.3,5.1,z,
+            5.6,.35,10,
+            0x49382c
+        );
+
+        roof.rotation.z=-s*.45;
+
+    }
+
+    box(
+        worldGroup,
+        x-2,1,z-2,
+        2.5,.22,1.3,
+        0x62442d
+    );
+
+    box(
+        worldGroup,
+        x-2,.5,z-2,
+        .35,1,.35,
+        0x503922
+    );
+
+}
+
+// АУЫЛ
+
+for(const dx of [-12,12]){
+
+    for(const dz of [-12,12]){
+
+        abandonedHouse(-85+dx,-75+dz);
+
+    }
+
+}
+
+// АУЫЛДАҒЫ ЖОЛ
+
+box(
+    worldGroup,
+    -85,.035,-75,
+    7,.06,55,
+    0x826f4c
+);
+
+// ЗЕРТХАНА
+
+const labX=125;
+const labZ=-135;
+
+const concrete=0x727d80;
+
+box(
+    worldGroup,
+    labX,.15,labZ,
+    24,.3,20,
+    0x8e9597
+);
+
+wall(
+    labX,labZ-10,
+    24,.5,7,concrete
+);
+
+wall(
+    labX-12,labZ,
+    .5,20,7,concrete
+);
+
+wall(
+    labX+12,labZ,
+    .5,20,7,concrete
+);
+
+for(const s of [-1,1]){
+
+    wall(
+        labX+s*7,
+        labZ+10,
+        10,.5,7,
+        concrete
+    );
+
+}
+
+box(
+    worldGroup,
+    labX,7.2,labZ,
+    25,.5,21,
+    0x454f54
+);
+
+for(let i=0;i<5;i++){
+
+    box(
+        worldGroup,
+        labX-9+i*4.5,
+        1.3,
+        labZ-7,
+        2,2.6,1.4,
+        0x414c50
+    );
+
+    const screen=new THREE.Mesh(
+
+        new THREE.BoxGeometry(
+            1.5,.85,.1
+        ),
+
+        new THREE.MeshBasicMaterial({
+            color:0x36a691
+        })
+
+    );
+
+    screen.position.set(
+        labX-9+i*4.5,
+        1.75,
+        labZ-6.25
+    );
+
+    worldGroup.add(screen);
+
+}
+
+// РАДИОМҰНАРА
+
+box(
+    worldGroup,
+    labX+8,13,labZ-6,
+    .45,18,.45,
+    0x82888a
+);
+
+const redBeacon=new THREE.Mesh(
+
+    new THREE.SphereGeometry(.4,8,6),
+
+    new THREE.MeshBasicMaterial({
+        color:0xff2222
+    })
+
+);
+
+redBeacon.position.set(
+    labX+8,22,labZ-6
+);
+
+worldGroup.add(redBeacon);
+
+// ҚҰЛАҒАН ҰШАҚ
+
+const plane=new THREE.Group();
+
+plane.position.set(-95,1.4,95);
+
+plane.rotation.z=-.16;
+plane.rotation.y=.55;
+
+worldGroup.add(plane);
+
+const fuselage=mesh(
+
+    new THREE.CylinderGeometry(
+        1.8,1.3,15,10
+    ),
+
+    0xd2d1c8,
+    plane
+);
+
+fuselage.rotation.x=PI/2;
+
+box(
+    plane,
+    0,.2,0,
+    22,.4,3.8,
+    0xb2b5b3
+);
+
+box(
+    plane,
+    0,1.7,-6,
+    .4,4,3,
+    0x96473b
+);
+
+box(
+    plane,
+    0,.8,-6,
+    7,.35,2,
+    0xa7a9a4
+);
+
+for(const s of [-1,1]){
+
+    const engine=mesh(
+
+        new THREE.CylinderGeometry(
+            .85,.85,2.5,8
+        ),
+
+        0x505b60,
+        plane
+    );
+
+    engine.rotation.x=PI/2;
+
+    engine.position.set(
+        s*5,-.25,1
+    );
+
+    for(let i=0;i<7;i++){
+
+        box(
+            plane,
+            s*1.55,.45,
+            -4+i*1.35,
+            .16,.5,.65,
+            0x324b52
+        );
+
+    }
+
+}
+
+// ҮҢГІР
+
+const caveX=-150;
+const caveZ=-165;
+
+const caveColor=0x45484a;
+
+wall(
+    caveX-5,caveZ,
+    4,20,7,caveColor
+);
+
+wall(
+    caveX+5,caveZ,
+    4,20,7,caveColor
+);
+
+wall(
+    caveX,caveZ-10,
+    14,3,7,caveColor
+);
+
+box(
+    worldGroup,
+    caveX,6,caveZ,
+    15,5,23,
+    0x505456
+);
+
+for(let i=0;i<28;i++){
+
+    const side=i%2===0?1:-1;
+
+    const stone=mesh(
+
+        new THREE.DodecahedronGeometry(
+            R(2,4),0
+        ),
+
+        0x565c59,
+        worldGroup
+    );
+
+    stone.position.set(
+        caveX+side*R(6,9),
+        R(1,6),
+        caveZ+R(-10,9)
+    );
+
+}
+
+for(let i=0;i<9;i++){
+
+    const crystal=new THREE.Mesh(
+
+        new THREE.ConeGeometry(
+            .4,R(1,2.6),5
+        ),
+
+        new THREE.MeshBasicMaterial({
+            color:0x49a7bd
+        })
+
+    );
+
+    crystal.position.set(
+        caveX+(i%2===0?2.6:-2.6),
+        .8,
+        caveZ-8+i*1.7
+    );
+
+    worldGroup.add(crystal);
+
+}
+
+// ҚАБЫРҒАДАН ӨТКІЗБЕУ
+
+const previousMove=canMove;
+
+canMove=function(x,z){
+
+    if(!previousMove(x,z))return false;
+
+    for(const b of buildings){
+
+        if(
+            Math.abs(x-b.x)<b.w/2+.3 &&
+            Math.abs(z-b.z)<b.d/2+.3
+        ){
+
+            return false;
+
+        }
+
+    }
+
+    return true;
+
+};
+
+// ҮЙДІ СУҒА САЛДЫРМАУ
+
+const oldBuildHouse=buildHouse;
+
+buildHouse=function(){
+
+    const a=Math.round(
+        yaw/(PI/2)
+    )*(PI/2);
+
+    const x=camera.position.x-
+        Math.sin(a)*7;
+
+    const z=camera.position.z-
+        Math.cos(a)*7;
+
+    for(let dx=-4;dx<=4;dx+=2){
+
+        for(let dz=-4;dz<=4;dz+=2){
+
+            if(isWater(x+dx,z+dz)){
+
+                $("notice").textContent=
+                    "Судың үстіне үй салуға болмайды";
+
+                return;
+
+            }
+
+        }
+
+    }
+
+    for(const b of buildings){
+
+        if(
+            Math.abs(x-b.x)<b.w/2+5 &&
+            Math.abs(z-b.z)<b.d/2+5
+        ){
+
+            $("notice").textContent=
+                "Ғимаратқа тым жақын";
+
+            return;
+
+        }
+
+    }
+
+    oldBuildHouse();
+
+};
+
+// САНДЫҚТАР
+
+function chest(x,z){
+
+    const g=new THREE.Group();
+
+    g.position.set(x,.2,z);
+
+    worldGroup.add(g);
+
+    box(
+        g,0,.55,0,
+        1.8,1.1,1.2,
+        0x85522c
+    );
+
+    const lid=box(
+        g,0,1.18,0,
+        1.9,.25,1.3,
+        0xb0793e
+    );
+
+    const lock=box(
+        g,0,.8,.65,
+        .35,.45,.12,
+        0xffc64b
+    );
+
+    for(const s of [-1,1]){
+
+        box(
+            g,s*.65,.55,0,
+            .12,1.13,1.23,
+            0x444843
+        );
+
+    }
+
+    chests.push({
+        x,z,g,lid,lock,
+        opened:false
+    });
+
+}
+
+chest(-97,-87);
+chest(-73,-63);
+chest(-97,-63);
+chest(125,-136);
+chest(132,-130);
+chest(-101,99);
+chest(-91,90);
+chest(-150,-171);
+
+chest(18,-28);
+chest(-30,12);
+chest(50,42);
+
+function openChest(c){
+
+    if(c.opened)return;
+
+    c.opened=true;
+
+    c.lid.rotation.x=-1.3;
+    c.lid.position.y=1.55;
+    c.lid.position.z=-.55;
+
+    c.lock.visible=false;
+
+    const wood=Math.floor(R(3,10));
+    const stone=Math.floor(R(2,7));
+    const berries=Math.floor(R(1,6));
+
+    inv.wood+=wood;
+    inv.stone+=stone;
+    inv.berries+=berries;
+
+    let bonus="";
+
+    if(Math.random()<.35){
+
+        inv.medicine++;
+
+        bonus=" • 🩹 +1";
+
+    }
+
+    updateInventory();
+
+    message(
+        "📦 🪵 +"+wood+
+        " 🪨 +"+stone+
+        " 🍓 +"+berries+
+        bonus
+    );
+
+}
+
+// ӘРЕКЕТ БАТЫРМАСЫ
+
+let contextAction=null;
+
+contextButton.onclick=()=>{
+
+    if(
+        playing &&
+        !panelOpen() &&
+        contextAction
+    ){
+
+        contextAction();
+
+    }
+
+};
+
+function updateContext(){
+
+    const x=camera.position.x;
+    const z=camera.position.z;
+
+    contextAction=null;
+
+    contextButton.style.display="none";
+
+    for(const c of chests){
+
+        if(c.opened)continue;
+
+        if(Math.hypot(x-c.x,z-c.z)<3.5){
+
+            contextButton.textContent=
+                "📦 САНДЫҚТЫ АШУ";
+
+            contextButton.style.display="block";
+
+            contextAction=()=>openChest(c);
+
+            return;
+
+        }
+
+    }
+
+    if(nearWater(x,z)){
+
+        contextButton.textContent=
+            "💧 СУ ІШУ";
+
+        contextButton.style.display="block";
+
+        contextAction=()=>{
+
+            water=Math.min(100,water+45);
+
+            updateStats();
+
+            message("💧 Шөліңді қандырдың!");
+
+        };
+
+    }
+
+}
+
+// МИНИ-КАРТА
+
+function drawMap(canvas,full){
+
+    const ctx=canvas.getContext("2d");
+
+    const w=canvas.width;
+    const h=canvas.height;
+
+    const scale=full?w/740:w/130;
+
+    const cx=full?0:camera.position.x;
+    const cz=full?0:camera.position.z;
+
+    function mx(x){
+
+        return w/2+(x-cx)*scale;
+
+    }
+
+    function mz(z){
+
+        return h/2+(z-cz)*scale;
+
+    }
+
+    ctx.fillStyle="#28472b";
+    ctx.fillRect(0,0,w,h);
+
+    ctx.strokeStyle="#ffffff12";
+
+    for(let i=0;i<w;i+=w/10){
+
+        ctx.beginPath();
+        ctx.moveTo(i,0);
+        ctx.lineTo(i,h);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0,i);
+        ctx.lineTo(w,i);
+        ctx.stroke();
+
+    }
+
+    // Өзен
+
+    ctx.strokeStyle="#449cc5";
+
+    ctx.lineWidth=9*scale;
+
+    ctx.beginPath();
+
+    for(let z=-35;z<=365;z+=4){
+
+        ctx.lineTo(
+            mx(riverX(z)),
+            mz(z)
+        );
+
+    }
+
+    ctx.stroke();
+
+    // Көл
+
+    ctx.fillStyle="#449cc5";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        mx(70),mz(-35),
+        29*scale,23*scale,
+        0,0,PI*2
+    );
+
+    ctx.fill();
+
+    function marker(x,z,icon,size){
+
+        ctx.font=size+"px Arial";
+
+        ctx.textAlign="center";
+        ctx.textBaseline="middle";
+
+        ctx.fillText(
+            icon,mx(x),mz(z)
+        );
+
+    }
+
+    for(const p of places){
+
+        marker(p.x,p.z,p.icon,full?24:25);
+
+        if(full){
+
+            ctx.font="13px Arial";
+            ctx.fillStyle="#ffffff";
+
+            ctx.fillText(
+                p.name,
+                mx(p.x),
+                mz(p.z)+20
+            );
+
+        }
+
+    }
+
+    for(const h of houses){
+
+        marker(h.x,h.z,"🏠",25);
+
+    }
+
+    for(const f of fires){
+
+        marker(f.x,f.z,"🔥",20);
+
+    }
+
+    // ОЙЫНШЫ
+
+    ctx.save();
+
+    ctx.translate(
+        mx(camera.position.x),
+        mz(camera.position.z)
+    );
+
+    ctx.rotate(-yaw);
+
+    ctx.fillStyle="#fff15a";
+
+    ctx.beginPath();
+
+    ctx.moveTo(0,-13);
+    ctx.lineTo(-8,9);
+    ctx.lineTo(0,5);
+    ctx.lineTo(8,9);
+    ctx.closePath();
+
+    ctx.fill();
+
+    ctx.restore();
+
+    ctx.font="bold 17px Arial";
+    ctx.fillStyle="white";
+    ctx.textAlign="center";
+
+    ctx.fillText("N",w/2,17);
+
+}
+
+// ЖАҢБЫР
+
+const rainCount=550;
+
+const rainArray=new Float32Array(
+    rainCount*3
+);
+
+for(let i=0;i<rainCount;i++){
+
+    rainArray[i*3]=R(-19,19);
+    rainArray[i*3+1]=R(0,24);
+    rainArray[i*3+2]=R(-19,19);
+
+}
+
+const rainGeometry=new THREE.BufferGeometry();
+
+rainGeometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+        rainArray,3
+    )
+);
+
+const rain=new THREE.Points(
+
+    rainGeometry,
+
+    new THREE.PointsMaterial({
+        color:0xbcd9ef,
+        size:.09,
+        transparent:true,
+        opacity:.7
+    })
+
+);
+
+rain.visible=false;
+
+scene.add(rain);
+
+let raining=false;
+let weatherTimer=65;
+let thunderTimer=15;
+
+function updateWeather(dt){
+
+    weatherTimer-=dt;
+
+    if(weatherTimer<=0){
+
+        raining=!raining;
+
+        weatherTimer=
+            raining?R(35,70):R(85,160);
+
+        message(
+            raining?
+            "🌧️ Жаңбыр басталды":
+            "☀️ Жаңбыр тоқтады"
+        );
+
+    }
+
+    rain.visible=raining;
+
+    if(!raining){
+
+        weatherUI.textContent="";
+        return;
+
+    }
+
+    weatherUI.textContent="🌧️ Жаңбыр";
+
+    rain.position.set(
+        camera.position.x,
+        0,
+        camera.position.z
+    );
+
+    for(let i=0;i<rainCount;i++){
+
+        rainArray[i*3+1]-=dt*17;
+
+        if(rainArray[i*3+1]<0){
+
+            rainArray[i*3+1]=24;
+
+        }
+
+    }
+
+    rainGeometry.attributes.position.needsUpdate=true;
+
+    thunderTimer-=dt;
+
+    if(thunderTimer<0){
+
+        thunderTimer=R(14,30);
+
+        lightning.style.opacity=".22";
+
+        setTimeout(()=>{
+
+            lightning.style.opacity="0";
+
+        },180);
+
+    }
+
+}
+
+// ҚОРҚЫНЫШТЫ ҚҰБЫЖЫҚ
+
+const monster=new THREE.Group();
+
+scene.add(monster);
+
+monster.visible=false;
+
+const black=0x090b0c;
+
+box(monster,0,2.7,0,.95,2.9,.55,black);
+
+box(monster,0,4.55,0,.85,.9,.8,black);
+
+const monsterLegs=[];
+
+for(const s of [-1,1]){
+
+    const leg=box(
+        monster,
+        s*.28,1,0,
+        .28,2,.33,
+        black
+    );
+
+    monsterLegs.push(leg);
+
+    const arm=box(
+        monster,
+        s*.72,2.7,0,
+        .22,3.6,.3,
+        black
+    );
+
+    arm.rotation.z=s*.12;
+
+    const eye=new THREE.Mesh(
+
+        new THREE.BoxGeometry(
+            .16,.1,.08
+        ),
+
+        new THREE.MeshBasicMaterial({
+            color:0xff0000
+        })
+
+    );
+
+    eye.position.set(
+        s*.2,4.65,.42
+    );
+
+    monster.add(eye);
+
+}
+
+let monsterHealth=180;
+let monsterMax=180;
+let monsterSpawned=-1;
+let monsterCooldown=0;
+let monsterAlive=false;
+let bloodMoon=false;
+
+function playerHome(){
+
+    return houses.some(h=>{
+
+        const p=localPoint(
+            h,
+            camera.position.x,
+            camera.position.z
+        );
+
+        return Math.abs(p.x)<3.8 &&
+            Math.abs(p.z)<3.8;
+
+    });
+
+}
+
+function monsterTarget(){
+
+    if(!monsterAlive)return false;
+
+    const dx=monster.position.x-camera.position.x;
+    const dz=monster.position.z-camera.position.z;
+
+    const distance=Math.hypot(dx,dz);
+
+    const range=
+        $("attack").textContent==="🗡️"?
+        5.5:3.8;
+
+    if(distance>range)return false;
+
+    const dot=(
+        -dx*Math.sin(yaw)-
+        dz*Math.cos(yaw)
+    )/Math.max(.001,distance);
+
+    return dot>.6 || distance<1.3;
+
+}
+
+const oldAttackV6=attack;
+
+attack=function(){
+
+    if(
+        !playing ||
+        panelOpen() ||
+        cooldown>0
+    ){
+        return;
+    }
+
+    if(
+        monsterTarget() &&
+        $("attack").textContent!=="🏹"
+    ){
+
+        const damage=
+            $("attack").textContent==="🗡️"?
+            35:(inv.axe?25:18);
+
+        cooldown=.45;
+        swing=.32;
+
+        monsterHealth-=damage;
+
+        message(
+            "👹 Көлеңке: -"+damage+" HP"
+        );
+
+        if(monsterHealth<=0){
+
+            monsterAlive=false;
+            monster.visible=false;
+
+            inv.medicine+=2;
+            inv.wood+=10;
+            inv.stone+=6;
+
+            updateInventory();
+
+            message(
+                "🏆 Құбыжық жеңілді! +10 ағаш, +6 тас, +2 дәрі"
+            );
+
+        }
+
+        return;
+
+    }
+
+    oldAttackV6();
+
+};
+
+$("attack").onpointerdown=attack;
+
+function updateMonster(dt){
+
+    const hour=(8+elapsed/10)%24;
+
+    const day=Math.floor(elapsed/240)+1;
+
+    const night=hour>=20 || hour<5;
+
+    bloodMoon=night && day%7===0;
+
+    if(!night){
+
+        monsterAlive=false;
+        monster.visible=false;
+        monsterUI.style.display="none";
+
+        return;
+
+    }
+
+    if(monsterSpawned!==day){
+
+        monsterSpawned=day;
+
+        monsterMax=bloodMoon?360:180;
+        monsterHealth=monsterMax;
+
+        monsterAlive=true;
+        monster.visible=true;
+
+        const a=R(0,PI*2);
+
+        monster.position.set(
+            Math.max(-350,Math.min(
+                350,
+                camera.position.x+Math.sin(a)*45
+            )),
+            0,
+            Math.max(-350,Math.min(
+                350,
+                camera.position.z+Math.cos(a)*45
+            ))
+        );
+
+        message(
+            bloodMoon?
+            "🔴 ҚАНДЫ АЙ! Қауіп күшейді!":
+            "👁️ Біреу сені бақылап тұр..."
+        );
+
+    }
+
+    if(bloodMoon){
+
+        scene.background.lerp(
+            bloodColor,.67
+        );
+
+        scene.fog.color.copy(
+            scene.background
+        );
+
+        weatherUI.textContent="🔴 ҚАНДЫ АЙ";
+
+    }
+
+    if(!monsterAlive){
+
+        monsterUI.style.display="none";
+        return;
+
+    }
+
+    monsterCooldown=Math.max(
+        0,monsterCooldown-dt
+    );
+
+    const p=monster.position;
+
+    const dx=camera.position.x-p.x;
+    const dz=camera.position.z-p.z;
+
+    const d=Math.hypot(dx,dz);
+
+    let angle=Math.atan2(dx,dz);
+
+    let speed=bloodMoon?5.7:3.9;
+
+    const protectedHome=playerHome();
+
+    let afraid=false;
+
+    for(const f of fires){
+
+        const fx=p.x-f.x;
+        const fz=p.z-f.z;
+
+        if(
+            Math.hypot(fx,fz)<
+            (bloodMoon?4:8)
+        ){
+
+            angle=Math.atan2(fx,fz);
+
+            speed=5;
+
+            afraid=true;
+
+            break;
+
+        }
+
+    }
+
+    if(protectedHome && !afraid){
+
+        speed=0;
+
+    }
+
+    if(
+        d<2.3 &&
+        !afraid &&
+        !protectedHome
+    ){
+
+        speed=0;
+
+        if(monsterCooldown<=0){
+
+            const damage=bloodMoon?35:22;
+
+            health=Math.max(
+                0,health-damage
+            );
+
+            monsterCooldown=1.9;
+
+            message(
+                "👹 Көлеңке шабуылдады! -"+
+                damage+" HP"
+            );
+
+            updateStats();
+
+        }
+
+    }
+
+    const nx=p.x+Math.sin(angle)*speed*dt;
+
+    const nz=p.z+Math.cos(angle)*speed*dt;
+
+    if(canMove(nx,p.z))p.x=nx;
+
+    if(canMove(p.x,nz))p.z=nz;
+
+    monster.rotation.y=angle;
+
+    monsterLegs[0].rotation.x=
+        Math.sin(elapsed*8)*.25;
+
+    monsterLegs[1].rotation.x=
+        -Math.sin(elapsed*8)*.25;
+
+    if(d<25){
+
+        monsterUI.style.display="block";
+
+        monsterUI.textContent=
+            "👹 КӨЛЕҢКЕ "+
+            Math.max(0,monsterHealth)+
+            "/"+monsterMax+" HP";
+
+    }else{
+
+        monsterUI.style.display="none";
+
+    }
+
+}
+
+const bloodColor=new THREE.Color(0x640c15);
+
+// АВТОМАТТЫ ЖҮГІРУ
+
+let tired=false;
+
+function autoRun(){
+
+    if(!inv.belt)return;
+
+    const strength=Math.hypot(
+        movingX,movingY
+    );
+
+    if(energy<2)tired=true;
+
+    if(energy>30)tired=false;
+
+    if(strength>.9 && !tired){
+
+        running=true;
+
+    }else if(!keys.ShiftLeft){
+
+        running=false;
+
+    }
+
+}
+
+// ЖАҢА НҰСҚА АТАУЫ
+
+const menu=document.getElementById("menu");
+
+const paragraphs=menu.querySelectorAll("p");
+
+if(paragraphs.length){
+
+    paragraphs[paragraphs.length-1].textContent=
+        "NURASYL GAMES • V0.6";
+
+}
+
+$("info").textContent=
+    "🌲 MYSTERIOUS WORLD";
+
+document.title="QARA FOREST V0.6";
+
+if($("survivalInfo")){
+
+    $("survivalInfo").textContent=
+        "☠ HARD SURVIVAL";
+
+}
+
+// НЕГІЗГІ ЦИКЛ
+
+let lastTime=performance.now();
+
+let mapTimer=0;
+
+function updateV06(){
+
+    requestAnimationFrame(updateV06);
+
+    const now=performance.now();
+
+    const dt=Math.min(
+        (now-lastTime)/1000,.05
+    );
+
+    lastTime=now;
+
+    if(!playing){
+
+        quick.style.display="none";
+        worldMenu.style.display="none";
+
+        return;
+
+    }
+
+    if(panelOpen())return;
+
+    autoRun();
+
+    updateContext();
+
+    updateWeather(dt);
+
+    updateMonster(dt);
+
+    mapTimer+=dt;
+
+    if(mapTimer>.18){
+
+        drawMap(mini,false);
+
+        mapTimer=0;
+
+    }
+
+    redBeacon.visible=
+        Math.sin(elapsed*3)>0;
+
+    for(let i=0;i<ripples.length;i++){
+
+        ripples[i].position.y=
+            .13+Math.sin(
+                elapsed*2+i
+            )*.012;
+
+    }
+
+}
+
+drawMap(mini,false);
+
+updateV06();
+
+window.v06Ready=true;
+
+}
+
+// V0.5 НҰСҚАСЫН ЖҮКТЕУ
+
+const frame=document.getElementById("game");
+
+const statusUI=document.getElementById("status");
+
+let attempts=0;
+
+let installed=false;
+
+let started=false;
+
+frame.src="./v05.html";
+
+const check=setInterval(()=>{
+
+    attempts++;
+
+    try{
+
+        const outer=frame.contentDocument;
+
+        if(!outer)return;
+
+        const inner=outer.getElementById("game");
+
+        const oldStatus=outer.getElementById("status");
+
+        if(
+            oldStatus &&
+            oldStatus.textContent.includes("Қате")
+        ){
+
+            throw Error(oldStatus.textContent);
+
+        }
+
+        if(
+            inner &&
+            inner.contentWindow &&
+            inner.contentWindow.v05Ready &&
+            !installed
+        ){
+
+            installed=true;
+
+            statusUI.textContent=
+                "Жаңа карта жасалуда...";
+
+            const doc=inner.contentDocument;
+
+            const script=doc.createElement("script");
+
+            script.textContent=
+                "try{("+
+                installV06.toString()+
+                ")()}catch(e){window.v06Error=e.message}";
+
+            doc.body.appendChild(script);
+
+            if(inner.contentWindow.v06Error){
+
+                throw Error(
+                    inner.contentWindow.v06Error
+                );
+
+            }
+
+            if(!inner.contentWindow.v06Ready){
+
+                throw Error(
+                    "V0.6 коды орындалмады"
+                );
+
+            }
+
+            clearInterval(check);
+
+            started=true;
+
+            statusUI.textContent="Ойын дайын!";
+
+            setTimeout(()=>{
+
+                document.getElementById(
+                    "loading"
+                ).style.display="none";
+
+            },700);
+
+        }
+
+    }catch(error){
+
+        clearInterval(check);
+
+        statusUI.textContent=
+            "Қате: "+error.message;
+
+    }
+
+    if(attempts>150 && !started){
+
+        clearInterval(check);
+
+        statusUI.textContent=
+            "Жүктеу ұзаққа созылды. V0.5 файлын және интернетті тексер.";
+
+    }
+
+},400);
+
+</script>
+
+</body>
+</html>
