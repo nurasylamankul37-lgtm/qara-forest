@@ -1,0 +1,2779 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>QARA FOREST V0.7</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+body{
+background:#0b1712;
+font-family:Arial,sans-serif;
+color:white;
+overflow:hidden;
+}
+iframe{
+position:fixed;
+inset:0;
+width:100%;
+height:100%;
+border:none;
+}
+#loading{
+position:fixed;
+inset:0;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+text-align:center;
+gap:18px;
+padding:25px;
+background:
+radial-gradient(ellipse at 50% 25%,#34583d,#0a1710 75%);
+z-index:100;
+}
+#loading h1{
+font-size:clamp(32px,7vw,65px);
+letter-spacing:3px;
+font-weight:900;
+}
+#loading h1 span{
+color:#b8ec86;
+}
+#loading small{
+letter-spacing:3px;
+color:#c1d7ad;
+}
+#status{
+color:#e4ecd8;
+line-height:1.6;
+font-size:14px;
+}
+#track{
+width:240px;
+height:6px;
+background:#ffffff20;
+border-radius:20px;
+overflow:hidden;
+}
+#progress{
+width:10%;
+height:100%;
+background:#b7e77f;
+transition:width .5s;
+}
+</style>
+</head>
+
+<body>
+
+<iframe id="game" title="QARA FOREST"></iframe>
+
+<div id="loading">
+<div style="font-size:65px">🌲</div>
+<h1>QARA <span>FOREST</span></h1>
+<small>GRAPHICS & TRADING</small>
+<div id="track">
+<div id="progress"></div>
+</div>
+<div id="status">Орман дайындалуда...</div>
+<small>NURASYL GAMES • V0.7</small>
+</div>
+
+<script>
+
+// V0.7 ЖАҢА МҮМКІНДІКТЕРІ
+
+function installV07(){
+
+const W=window.QFwild;
+
+if(!W)throw Error("Аңшы жүйесі табылмады");
+
+const bagData=W.items;
+
+let coins=0;
+let fish=0;
+
+let fishing=false;
+let fishingTime=0;
+let catchWindow=false;
+let fishingDelay=0;
+
+const rr=(a,b)=>a+Math.random()*(b-a);
+
+const limit=(n,a,b)=>Math.max(a,Math.min(b,n));
+
+const distance=(x,z)=>Math.hypot(
+camera.position.x-x,
+camera.position.z-z
+);
+
+const styles=document.createElement("style");
+
+styles.textContent=`
+
+#menu{
+background:
+linear-gradient(180deg,#0a171124,#07160edb);
+}
+
+#menu h1{
+letter-spacing:4px;
+font-weight:900;
+text-shadow:0 6px 24px #000b;
+}
+
+#play{
+background:linear-gradient(
+115deg,#c2ed86,#78ae50
+);
+border:1px solid #e7ffc4;
+border-radius:10px;
+color:#14220f;
+box-shadow:0 6px 30px #79cb4b40;
+}
+
+#stats,#resources,#time{
+border:1px solid #ffffff25;
+background:#0b1714b8;
+backdrop-filter:blur(5px);
+-webkit-backdrop-filter:blur(5px);
+}
+
+#money{
+position:absolute;
+top:125px;
+left:max(13px,env(safe-area-inset-left));
+background:#19180dd9;
+border:1px solid #b79342;
+border-radius:12px;
+padding:8px 13px;
+color:#ffdf83;
+font-weight:bold;
+font-size:14px;
+pointer-events:none;
+}
+
+#tradePanel{
+position:fixed;
+inset:0;
+display:none;
+align-items:center;
+justify-content:center;
+background:#020805bb;
+z-index:180;
+}
+
+#tradeWindow{
+width:min(570px,93vw);
+max-height:90vh;
+max-height:90dvh;
+display:flex;
+flex-direction:column;
+border:1px solid #ae915c;
+border-radius:18px;
+background:linear-gradient(
+145deg,#27372b,#111c15
+);
+overflow:hidden;
+box-shadow:0 20px 60px #0009;
+}
+
+#tradeHead{
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:14px;
+border-bottom:1px solid #ffffff20;
+}
+
+#traderName{
+font-size:18px;
+color:#f8d992;
+}
+
+#tradeClose{
+width:37px;
+height:37px;
+background:#823c35;
+font-size:18px;
+}
+
+#tradeBalance{
+padding:11px;
+color:#ffdc72;
+font-weight:bold;
+text-align:center;
+background:#0003;
+font-size:15px;
+}
+
+#tradeContent{
+overflow-y:auto;
+touch-action:pan-y;
+-webkit-overflow-scrolling:touch;
+padding:12px;
+min-height:0;
+}
+
+.tradeRow{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:10px;
+background:#ffffff0c;
+border:1px solid #ffffff1c;
+border-radius:12px;
+padding:12px;
+margin-bottom:9px;
+}
+
+.tradeRow b{
+font-size:15px;
+}
+
+.tradeRow small{
+display:block;
+font-size:13px;
+color:#c4d1b6;
+margin-top:5px;
+}
+
+.tradeRow button{
+padding:12px;
+background:#dcb966;
+color:#2a210a;
+border-radius:10px;
+font-size:13px;
+}
+
+.tradeRow button:disabled{
+background:#445448;
+color:#9eae9f;
+}
+
+#tradeNotice{
+padding:11px;
+text-align:center;
+font-size:13px;
+color:#c8ed9e;
+background:#0003;
+}
+
+#fishButton{
+position:absolute;
+pointer-events:auto;
+left:50%;
+bottom:125px;
+transform:translateX(-50%);
+background:#287e9c;
+color:white;
+border:1px solid #93d9ed;
+border-radius:12px;
+padding:12px 18px;
+font-size:14px;
+display:none;
+white-space:nowrap;
+z-index:35;
+}
+
+#fpsQuality{
+padding:12px;
+background:#304a34;
+}
+
+#monsterHP{
+border:1px solid #e24343;
+box-shadow:0 0 25px #ff000034;
+}
+
+@media(max-height:450px){
+
+#money{
+top:113px;
+padding:6px 10px;
+font-size:12px;
+}
+
+#fishButton{
+bottom:101px;
+font-size:12px;
+}
+
+.tradeRow{
+padding:9px;
+}
+
+#tradeHead{
+padding:9px 12px;
+}
+
+}
+
+`;
+
+document.head.appendChild(styles);
+
+// МОНЕТА
+
+const money=add("div","money");
+
+function updateMoney(){
+
+money.textContent="🪙 "+coins+"  🐟 "+fish;
+
+}
+
+updateMoney();
+
+// ГРАФИКА БАПТАУЛАРЫ
+
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+
+renderer.toneMappingExposure=1.12;
+
+let quality=1;
+
+menuItem("🎨","Графика",()=>{
+
+quality=(quality+1)%3;
+
+const ratios=[.85,1.2,1.65];
+
+renderer.setPixelRatio(
+Math.min(devicePixelRatio,ratios[quality])
+);
+
+renderer.setSize(innerWidth,innerHeight);
+
+grass.visible=quality!==0;
+
+detailGrass.visible=quality!==0;
+
+flowers.visible=quality!==0;
+
+if(quality===0){
+
+message("Графика: төмен");
+
+}else if(quality===1){
+
+message("Графика: орташа");
+
+}else{
+
+message("Графика: жоғары");
+
+}
+
+});
+
+// ТЕКСТУРА ЖАСАУ
+
+function texture(draw,size=256){
+
+const c=document.createElement("canvas");
+
+c.width=size;
+c.height=size;
+
+const context=c.getContext("2d");
+
+draw(context,size);
+
+const t=new THREE.CanvasTexture(c);
+
+t.wrapS=THREE.RepeatWrapping;
+t.wrapT=THREE.RepeatWrapping;
+
+t.colorSpace=THREE.SRGBColorSpace;
+
+t.anisotropy=Math.min(
+4,renderer.capabilities.getMaxAnisotropy()
+);
+
+return t;
+
+}
+
+// АҒАШ ҚАБЫҒЫ
+
+const bark=texture((c,n)=>{
+
+c.fillStyle="#e5d8c3";
+c.fillRect(0,0,n,n);
+
+for(let i=0;i<450;i++){
+
+const x=rr(0,n);
+const y=rr(-40,n);
+
+c.strokeStyle=Math.random()>.5?
+"#6a43294f":"#fff0cf55";
+
+c.lineWidth=rr(.5,4);
+
+c.beginPath();
+
+c.moveTo(x,y);
+
+c.lineTo(x+rr(-4,4),y+rr(10,35));
+
+c.lineTo(x+rr(-3,3),y+rr(40,90));
+
+c.stroke();
+
+}
+
+});
+
+bark.repeat.set(2,2);
+
+trunks.material.map=bark;
+
+trunks.material.needsUpdate=true;
+
+// ЖЕРДІҢ ЖАҢА ТЕКСТУРАСЫ
+
+const terrainTexture=texture((c,n)=>{
+
+c.fillStyle="#657e42";
+c.fillRect(0,0,n,n);
+
+for(let i=0;i<150;i++){
+
+const x=rr(0,n);
+const y=rr(0,n);
+const size=rr(8,70);
+
+const g=c.createRadialGradient(
+x,y,0,x,y,size
+);
+
+g.addColorStop(
+0,
+Math.random()>.5?
+"#b3a26240":"#2d421c50"
+);
+
+g.addColorStop(1,"#00000000");
+
+c.fillStyle=g;
+
+c.fillRect(
+x-size,y-size,size*2,size*2
+);
+
+}
+
+for(let i=0;i<32000;i++){
+
+c.fillStyle=[
+"#26391850",
+"#97ad6350",
+"#8e814a45",
+"#b4b66c40",
+"#3f622e55"
+][Math.floor(rr(0,5))];
+
+const x=rr(0,n);
+const y=rr(0,n);
+
+c.fillRect(x,y,rr(.5,3),rr(.5,4));
+
+}
+
+},512);
+
+terrainTexture.repeat.set(85,85);
+
+ground.material.map=terrainTexture;
+
+ground.material.color.setHex(0xffffff);
+
+ground.material.needsUpdate=true;
+
+// ШЫРША ТҮСТЕРІ
+
+const pineColors=[
+0x183f29,
+0x1c4c32,
+0x285837,
+0x285237,
+0x315c3b,
+0x1a4931,
+0x37633a
+];
+
+for(const t of trees){
+
+const color=new THREE.Color(
+pineColors[Math.floor(rr(0,pineColors.length))]
+);
+
+leaves1.setColorAt(t.i,color);
+
+leaves2.setColorAt(
+t.i,color.clone().multiplyScalar(1.22)
+);
+
+leaves3.setColorAt(
+t.i,color.clone().multiplyScalar(1.55)
+);
+
+}
+
+for(const foliage of [leaves1,leaves2,leaves3]){
+
+foliage.instanceColor.needsUpdate=true;
+
+}
+
+// ЖАҚЫННАН КӨРІНЕТІН ШӨП
+
+const grassGeometry=new THREE.BufferGeometry();
+
+grassGeometry.setAttribute(
+
+"position",
+
+new THREE.Float32BufferAttribute([
+
+-.055,0,0,
+.055,0,0,
+.025,.45,.04,
+
+0,0,-.055,
+0,0,.055,
+.09,.38,.04,
+
+-.13,0,-.03,
+-.06,0,.03,
+-.17,.35,.01
+
+],3)
+
+);
+
+grassGeometry.computeVertexNormals();
+
+const detailGrass=new THREE.InstancedMesh(
+
+grassGeometry,
+
+new THREE.MeshLambertMaterial({
+color:0x779345,
+side:THREE.DoubleSide
+}),
+
+2500
+
+);
+
+scene.add(detailGrass);
+
+detailGrass.frustumCulled=false;
+
+const grassDummy=new THREE.Object3D();
+
+let lastGrassX=9999;
+let lastGrassZ=9999;
+
+function renewGrass(){
+
+const px=Math.round(camera.position.x/12)*12;
+
+const pz=Math.round(camera.position.z/12)*12;
+
+if(px===lastGrassX && pz===lastGrassZ)return;
+
+lastGrassX=px;
+lastGrassZ=pz;
+
+for(let i=0;i<2500;i++){
+
+const x=px+rr(-29,29);
+const z=pz+rr(-29,29);
+
+const hidden=isWater(x,z) ||
+(Math.abs(x)<9 && Math.abs(z+24)<8);
+
+grassDummy.position.set(
+x,hidden?-20:.02,z
+);
+
+grassDummy.rotation.set(
+0,rr(0,PI*2),0
+);
+
+grassDummy.scale.set(
+rr(.7,1.4),
+rr(.45,1.25),
+rr(.7,1.4)
+);
+
+grassDummy.updateMatrix();
+
+detailGrass.setMatrixAt(
+i,grassDummy.matrix
+);
+
+}
+
+detailGrass.instanceMatrix.needsUpdate=true;
+
+}
+
+renewGrass();
+
+// ГҮЛДЕР
+
+const flowers=batch(
+
+new THREE.DodecahedronGeometry(.085,0),
+
+0xffffff,
+
+700
+
+);
+
+for(let i=0;i<700;i++){
+
+const x=rr(-175,175);
+
+const z=rr(-175,175);
+
+put(
+flowers,i,x,
+isWater(x,z)?-20:.18,
+z,1,.7,1
+);
+
+flowers.setColorAt(
+
+i,
+
+new THREE.Color([
+0xffdf6b,
+0xf2eee6,
+0xb68ae3,
+0xe6a472
+][Math.floor(rr(0,4))])
+
+);
+
+}
+
+flowers.instanceColor.needsUpdate=true;
+
+// ТАУ КӨРІНІСІ
+
+const mountainScene=new THREE.Group();
+
+scene.add(mountainScene);
+
+for(let i=0;i<24;i++){
+
+const a=i/24*PI*2;
+
+const height=rr(38,85);
+
+const mountain=new THREE.Mesh(
+
+new THREE.ConeGeometry(
+rr(30,55),height,7
+),
+
+new THREE.MeshLambertMaterial({
+color:0x536a69,
+flatShading:true,
+fog:false
+})
+
+);
+
+mountain.position.set(
+Math.cos(a)*245,
+height/2-20,
+Math.sin(a)*245
+);
+
+mountainScene.add(mountain);
+
+}
+
+// САУДА ҮЙІНІҢ ОРНЫ
+
+const shopX=0;
+const shopZ=-24;
+
+places.push({
+x:shopX,
+z:shopZ,
+icon:"🏪",
+name:"Сауда"
+});
+
+// АЛАҢДЫ ТАЗАЛАУ
+
+for(const t of trees){
+
+if(
+Math.abs(t.x-shopX)<10 &&
+Math.abs(t.z-shopZ)<9
+){
+
+t.active=false;
+
+for(const b of [
+trunks,leaves1,leaves2,leaves3
+]){
+
+hide(b,t.i);
+
+}
+
+}
+
+}
+
+for(const r of rocks){
+
+if(
+Math.abs(r.x-shopX)<10 &&
+Math.abs(r.z-shopZ)<9
+){
+
+r.active=false;
+
+hide(rockBatch,r.i);
+
+}
+
+}
+
+for(const b of bushes){
+
+if(
+Math.abs(b.x-shopX)<10 &&
+Math.abs(b.z-shopZ)<9
+){
+
+b.active=false;
+
+hide(bushBatch,b.i);
+
+for(let j=0;j<3;j++){
+
+hide(berryBatch,b.i*3+j);
+
+}
+
+}
+
+}
+
+// ҮЙГЕ АПАРАТЫН СОҚПАҚ
+
+const pathTexture=texture((c,n)=>{
+
+c.fillStyle="#917b55";
+
+c.fillRect(0,0,n,n);
+
+for(let i=0;i<5000;i++){
+
+c.fillStyle=Math.random()>.5?
+"#b2996740":"#51392750";
+
+c.fillRect(
+rr(0,n),rr(0,n),
+rr(1,6),rr(1,5)
+);
+
+}
+
+});
+
+pathTexture.repeat.set(1,6);
+
+const path=new THREE.Mesh(
+
+new THREE.PlaneGeometry(2.8,17),
+
+new THREE.MeshLambertMaterial({
+map:pathTexture
+})
+
+);
+
+path.rotation.x=-PI/2;
+
+path.position.set(-1.6,.045,-10);
+
+scene.add(path);
+
+// АҒАШ ТАҚТАЛАР
+
+const plankTexture=texture((c,n)=>{
+
+c.fillStyle="#a87647";
+c.fillRect(0,0,n,n);
+
+for(let i=0;i<8;i++){
+
+c.fillStyle=i%2?
+"#99663e":"#ad7b4d";
+
+c.fillRect(0,i*32,n,31);
+
+c.fillStyle="#50331e";
+c.fillRect(0,i*32,n,2);
+
+}
+
+for(let i=0;i<900;i++){
+
+c.fillStyle=Math.random()>.5?
+"#452b1640":"#ffe09930";
+
+c.fillRect(
+rr(0,n),rr(0,n),
+rr(3,35),rr(.2,1.2)
+);
+
+}
+
+});
+
+plankTexture.repeat.set(2,1);
+
+function woodWall(x,z,w,d,h){
+
+const p=wall(
+x,z,w,d,h,0xffffff
+);
+
+p.material.map=plankTexture;
+p.material.needsUpdate=true;
+
+return p;
+
+}
+
+// САУДА ҮЙІ
+
+const shop=new THREE.Group();
+
+shop.position.set(shopX,0,shopZ);
+
+scene.add(shop);
+
+const floor=box(
+shop,0,.13,0,
+16,.26,12,
+0xffffff
+);
+
+floor.material.map=plankTexture;
+
+woodWall(0,-30,16,.3,5);
+
+woodWall(-8,-24,.3,12,5);
+
+woodWall(8,-24,.3,12,5);
+
+for(const s of [-1,1]){
+
+woodWall(s*5,-18,6,.3,5);
+
+const roof=box(
+
+shop,
+s*4.1,6.25,0,
+9.15,.4,14,
+0x56372b
+
+);
+
+roof.rotation.z=-s*.35;
+
+box(
+shop,
+s*7.85,2.6,5.9,
+.5,5.2,.5,
+0x51341f
+);
+
+box(
+shop,
+s*2.15,2.6,5.9,
+.45,5.2,.45,
+0x50321f
+);
+
+const windowPane=new THREE.Mesh(
+
+new THREE.BoxGeometry(3,2,.15),
+
+new THREE.MeshBasicMaterial({
+color:0xe9b968
+})
+
+);
+
+windowPane.position.set(s*5,2.75,6.2);
+
+shop.add(windowPane);
+
+box(
+shop,s*5,2.75,6.3,
+3.3,.12,.15,
+0x4f321e
+);
+
+box(
+shop,s*5,2.75,6.3,
+.12,2.25,.15,
+0x4f321e
+);
+
+}
+
+// ШАТЫРДЫҢ АЛДЫ
+
+const roofShape=new THREE.Shape();
+
+roofShape.moveTo(-8,4.9);
+roofShape.lineTo(8,4.9);
+roofShape.lineTo(0,7.85);
+roofShape.lineTo(-8,4.9);
+
+for(const s of [-1,1]){
+
+const face=new THREE.Mesh(
+
+new THREE.ShapeGeometry(roofShape),
+
+new THREE.MeshLambertMaterial({
+color:0x785032,
+side:THREE.DoubleSide
+})
+
+);
+
+face.position.z=s*6;
+
+shop.add(face);
+
+}
+
+// АНШЛАГ
+
+function sign(text,x,y,z,w,h){
+
+const c=document.createElement("canvas");
+
+c.width=768;
+c.height=160;
+
+const ctx=c.getContext("2d");
+
+ctx.fillStyle="#342315";
+
+ctx.fillRect(0,0,768,160);
+
+ctx.strokeStyle="#ca9e59";
+
+ctx.lineWidth=9;
+
+ctx.strokeRect(7,7,754,146);
+
+ctx.textAlign="center";
+ctx.textBaseline="middle";
+
+ctx.fillStyle="#ffe5a3";
+
+ctx.font="bold 61px Arial";
+
+ctx.fillText(text,384,82,730);
+
+const tex=new THREE.CanvasTexture(c);
+
+tex.colorSpace=THREE.SRGBColorSpace;
+
+const p=new THREE.Mesh(
+
+new THREE.PlaneGeometry(w,h),
+
+new THREE.MeshBasicMaterial({
+map:tex,
+side:THREE.DoubleSide
+})
+
+);
+
+p.position.set(x,y,z);
+
+shop.add(p);
+
+}
+
+sign("САУДА ҮЙІ",0,5.4,6.3,8,1.6);
+
+sign("ЕРМЕК", -4,3.6,-3.2,4.2,.9);
+
+sign("БАТЫР", 4,3.6,-3.2,4.2,.9);
+
+// ЖЫЛЫ ЖАРЫҚ
+
+const shopLight=new THREE.PointLight(
+0xffbd68,48,18
+);
+
+shopLight.position.set(0,4,0);
+
+shop.add(shopLight);
+
+for(const s of [-1,1]){
+
+const lantern=new THREE.Mesh(
+
+new THREE.BoxGeometry(.4,.65,.4),
+
+new THREE.MeshBasicMaterial({
+color:0xffd986
+})
+
+);
+
+lantern.position.set(
+s*2.5,3.2,6.5
+);
+
+shop.add(lantern);
+
+box(
+shop,s*2.5,3.6,6.5,
+.55,.13,.55,
+0x3d3021
+);
+
+box(
+shop,s*2.5,2.8,6.5,
+.55,.13,.55,
+0x3d3021
+);
+
+}
+
+// САУДАГЕРЛЕР
+
+const traders=[];
+
+function trader(x,color,hatColor){
+
+const person=new THREE.Group();
+
+person.position.set(x,.26,-3);
+
+shop.add(person);
+
+const skin=0xc88e65;
+
+// АЯҚТАР
+
+for(const s of [-1,1]){
+
+box(
+person,s*.19,.42,0,
+.3,.84,.34,
+0x394047
+);
+
+box(
+person,s*.19,.12,.07,
+.34,.24,.48,
+0x30281f
+);
+
+}
+
+// ДЕНЕ
+
+box(
+person,0,1.22,0,
+.84,.96,.48,
+color
+);
+
+box(
+person,0,.93,0,
+.88,.13,.51,
+0x55341d
+);
+
+box(
+person,0,.93,.28,
+.18,.15,.08,
+0xd49c40
+);
+
+// БАС
+
+box(
+person,0,1.99,0,
+.66,.67,.61,
+skin
+);
+
+box(
+person,0,2.27,0,
+.71,.18,.66,
+0x3d2920
+);
+
+// КӨЗДЕР
+
+for(const s of [-1,1]){
+
+box(
+person,s*.15,2.05,.315,
+.09,.08,.035,
+0x211d19
+);
+
+box(
+person,s*.15,2.15,.32,
+.15,.035,.04,
+0x4b3327
+);
+
+}
+
+box(
+person,0,1.95,.34,
+.1,.12,.1,
+0xb67e5a
+);
+
+// САҚАЛ
+
+box(
+person,0,1.79,.25,
+.55,.23,.19,
+x<0?0x684736:0x35251f
+);
+
+// БАС КИІМ
+
+box(
+person,0,2.42,0,
+.74,.2,.7,
+hatColor
+);
+
+box(
+person,0,2.33,.06,
+.93,.08,.89,
+hatColor
+);
+
+// ҚОЛДАР
+
+const arms=[];
+
+for(const s of [-1,1]){
+
+const arm=box(
+person,s*.56,1.27,0,
+.28,.8,.32,
+color
+);
+
+arms.push(arm);
+
+box(
+person,s*.56,.82,.03,
+.25,.22,.29,
+skin
+);
+
+}
+
+// САУДА ҮСТЕЛІ
+
+woodWall(
+x,-25.1,
+5,1.1,1.15
+);
+
+box(
+shop,x,1.25,-1.1,
+5.3,.2,1.45,
+0xb07d4c
+);
+
+traders.push({
+person,
+arms,
+x,
+baseY:.26
+});
+
+}
+
+trader(-4,0x456940,0x624526);
+
+trader(4,0x773d32,0x3e443e);
+
+// ҮСТЕЛДЕГІ БАЛЫҚТАР
+
+for(let i=0;i<3;i++){
+
+const f=mesh(
+new THREE.SphereGeometry(.28,8,6),
+0x78aab3,
+shop
+);
+
+f.position.set(-5+i,1.51,-1.1);
+
+f.scale.set(1.5,.48,.65);
+
+}
+
+// ҚАРУ ҮСТЕЛІ
+
+for(let i=0;i<3;i++){
+
+box(
+shop,
+3+i,1.42,-1.1,
+.08,.08,1.15,
+0x73502d
+);
+
+box(
+shop,
+3+i,1.52,-1.55,
+.35,.18,.28,
+0x8c9da3
+);
+
+}
+
+// САУДА МӘЗІРІ
+
+const tradePanel=add(
+"div","tradePanel",document.body
+);
+
+tradePanel.innerHTML=`
+
+<div id="tradeWindow">
+
+<div id="tradeHead">
+<h2 id="traderName"></h2>
+<button id="tradeClose">✕</button>
+</div>
+
+<div id="tradeBalance"></div>
+
+<div id="tradeContent"></div>
+
+<div id="tradeNotice">
+Қажетті затты таңда
+</div>
+
+</div>
+
+`;
+
+let traderType="sell";
+
+const previousPanel07=panelOpen;
+
+panelOpen=function(){
+
+return previousPanel07() ||
+tradePanel.style.display==="flex";
+
+};
+
+const previousClose07=closePanel;
+
+closePanel=function(){
+
+tradePanel.style.display="none";
+
+previousClose07();
+
+};
+
+$("tradeClose").onclick=()=>{
+
+tradePanel.style.display="none";
+
+};
+
+const sellList=[
+
+{
+id:"fish",
+name:"🐟 Балық",
+price:15
+},
+
+{
+id:"meat",
+name:"🥩 Шикі ет",
+price:12
+},
+
+{
+id:"cooked",
+name:"🍖 Піскен ет",
+price:25
+},
+
+{
+id:"leather",
+name:"🟫 Тері",
+price:20
+},
+
+{
+id:"berries",
+name:"🍓 Жидек",
+price:3
+}
+
+];
+
+const buyList=[
+
+{
+id:"spear",
+name:"🗡️ Найза",
+price:80
+},
+
+{
+id:"bow",
+name:"🏹 Садақ",
+price:150
+},
+
+{
+id:"arrows",
+name:"➶ 10 жебе",
+price:35
+},
+
+{
+id:"shield",
+name:"🛡️ Қалқан",
+price:180
+},
+
+{
+id:"armor",
+name:"🧥 Тері сауыт",
+price:250
+},
+
+{
+id:"axe",
+name:"🪓 Жақсартылған балта",
+price:100
+},
+
+{
+id:"medicine",
+name:"🩹 Дәрі",
+price:45
+}
+
+];
+
+function amount(id){
+
+if(id==="fish")return fish;
+
+if(id==="berries")return inv.berries;
+
+return bagData[id]||0;
+
+}
+
+function sell(item){
+
+if(amount(item.id)<1)return;
+
+if(item.id==="fish"){
+
+fish--;
+
+}else if(item.id==="berries"){
+
+inv.berries--;
+
+}else{
+
+bagData[item.id]--;
+
+}
+
+coins+=item.price;
+
+updateInventory();
+
+updateMoney();
+
+drawTrade();
+
+$("tradeNotice").textContent=
+"✅ Сатылды! +"+item.price+" монета";
+
+}
+
+function owned(id){
+
+if(id==="medicine" || id==="arrows"){
+
+return false;
+
+}
+
+if(id==="axe")return inv.axe;
+
+return !!bagData[id];
+
+}
+
+function buy(item){
+
+if(owned(item.id))return;
+
+if(coins<item.price){
+
+$("tradeNotice").textContent=
+"❌ Монета жеткіліксіз!";
+
+return;
+
+}
+
+coins-=item.price;
+
+if(item.id==="arrows"){
+
+bagData.arrows+=10;
+
+}else if(item.id==="medicine"){
+
+inv.medicine++;
+
+}else if(item.id==="axe"){
+
+inv.axe=true;
+
+blade.scale.set(1.25,1.18,1.4);
+
+blade.material.color.setHex(0x72828b);
+
+}else{
+
+bagData[item.id]=true;
+
+if(
+item.id==="bow" ||
+item.id==="spear"
+){
+
+W.setWeapon(item.id);
+
+}
+
+}
+
+updateMoney();
+
+drawTrade();
+
+$("tradeNotice").textContent=
+"✅ "+item.name+" сатып алынды!";
+
+}
+
+function drawTrade(){
+
+const content=$("tradeContent");
+
+const scroll=content.scrollTop;
+
+content.innerHTML="";
+
+$("tradeBalance").textContent=
+"🪙 "+coins+" МОНЕТА";
+
+const selling=traderType==="sell";
+
+$("traderName").textContent=
+selling?
+"👨‍🌾 ЕРМЕК — САТУ":
+"🧔 БАТЫР — ДҮКЕН";
+
+const list=selling?sellList:buyList;
+
+for(const item of list){
+
+const row=document.createElement("div");
+
+row.className="tradeRow";
+
+const info=document.createElement("div");
+
+info.innerHTML=
+"<b>"+item.name+"</b>"+
+"<small>🪙 "+item.price+
+(selling?
+" • Саны: "+amount(item.id):
+" монета")+
+"</small>";
+
+const button=document.createElement("button");
+
+button.textContent=
+selling?
+"САТУ":
+owned(item.id)?"✓ БАР":"САТЫП АЛУ";
+
+button.disabled=selling?
+amount(item.id)<1:
+owned(item.id);
+
+button.onclick=()=>{
+
+if(selling)sell(item);
+
+else buy(item);
+
+};
+
+row.append(info,button);
+
+content.appendChild(row);
+
+}
+
+content.scrollTop=scroll;
+
+}
+
+function openTrade(type){
+
+resetControls();
+
+traderType=type;
+
+tradePanel.style.display="flex";
+
+drawTrade();
+
+$("tradeNotice").textContent=
+type==="sell"?
+"Ермек: Аң мен балық алып келдің бе?":
+"Батыр: Қандай құрал керек?";
+
+}
+
+// БАЛЫҚ АУЛАУ
+
+const fishButton=add(
+"button","fishButton"
+);
+
+fishButton.textContent="🎣 БАЛЫҚ АУЛАУ";
+
+fishButton.onclick=()=>{
+
+if(!playing || panelOpen())return;
+
+if(!nearWater(
+camera.position.x,
+camera.position.z
+))return;
+
+if(fishingDelay>0)return;
+
+if(!fishing){
+
+fishing=true;
+
+catchWindow=false;
+
+fishingTime=rr(2.5,6);
+
+fishButton.textContent="🎣 КҮТ...";
+
+message("Балықтың қармаққа түсуін күт!");
+
+return;
+
+}
+
+if(catchWindow){
+
+fish++;
+
+updateMoney();
+
+message("🐟 Балық ұстадың!");
+
+fishing=false;
+
+catchWindow=false;
+
+fishingDelay=1.5;
+
+}else{
+
+fishing=false;
+
+fishingDelay=1;
+
+message("Қармақты ерте көтердің!");
+
+}
+
+};
+
+function updateFishing(dt){
+
+fishingDelay=Math.max(
+0,fishingDelay-dt
+);
+
+const near=nearWater(
+camera.position.x,
+camera.position.z
+);
+
+if(!near){
+
+fishButton.style.display="none";
+
+fishing=false;
+
+catchWindow=false;
+
+return;
+
+}
+
+fishButton.style.display="block";
+
+if(!fishing){
+
+fishButton.textContent=
+fishingDelay>0?
+"КҮТ...":"🎣 БАЛЫҚ АУЛАУ";
+
+fishButton.style.background="#287e9c";
+
+return;
+
+}
+
+fishingTime-=dt;
+
+if(fishingTime<=0 && !catchWindow){
+
+catchWindow=true;
+
+fishingTime=1.6;
+
+fishButton.textContent="🐟 ТЕЗ БАС!";
+
+fishButton.style.background="#70ac3d";
+
+}
+
+if(fishingTime<=0 && catchWindow){
+
+catchWindow=false;
+
+fishing=false;
+
+fishingDelay=1.5;
+
+message("Балық қашып кетті!");
+
+}
+
+}
+
+// БАЛЫҚТАРДЫҢ КӨРІНІСІ
+
+const swimmingFish=[];
+
+for(let i=0;i<12;i++){
+
+const g=new THREE.Group();
+
+const body=mesh(
+
+new THREE.SphereGeometry(.2,8,6),
+
+i%2?0xc69a4b:0x65979c,
+
+g
+
+);
+
+body.scale.set(1,.55,2.5);
+
+const tail=box(
+g,0,0,-.48,
+.3,.15,.2,
+0x567c83
+);
+
+scene.add(g);
+
+swimmingFish.push({
+
+g,tail,
+
+phase:rr(0,PI*2),
+
+radius:rr(4,18),
+
+speed:rr(.12,.3)
+
+});
+
+}
+
+// ЖАРҚЫРАУЫҚТАР
+
+const fireflyPoints=[];
+
+for(let i=0;i<100;i++){
+
+fireflyPoints.push(
+rr(-25,25),
+rr(.5,4.5),
+rr(-25,25)
+);
+
+}
+
+const glowGeometry=new THREE.BufferGeometry();
+
+glowGeometry.setAttribute(
+
+"position",
+
+new THREE.Float32BufferAttribute(
+fireflyPoints,3
+)
+
+);
+
+const fireflies=new THREE.Points(
+
+glowGeometry,
+
+new THREE.PointsMaterial({
+
+color:0xd9ff82,
+size:.085,
+transparent:true,
+opacity:.8,
+depthWrite:false
+
+})
+
+);
+
+scene.add(fireflies);
+
+// АСПАН ЖӘНЕ ТҰМАН
+
+const previousTime07=updateTime;
+
+const dawn=new THREE.Color(0xf0b27c);
+
+updateTime=function(){
+
+previousTime07();
+
+const h=(8+elapsed/10)%24;
+
+const morning=Math.max(
+0,1-Math.abs(h-7)/2
+);
+
+const evening=Math.max(
+0,1-Math.abs(h-18)/2
+);
+
+scene.background.lerp(
+dawn,morning*.38+evening*.23
+);
+
+scene.fog.color.copy(scene.background);
+
+scene.fog.near-=morning*12;
+
+scene.fog.far-=morning*35;
+
+if(raining){
+
+scene.background.lerp(
+new THREE.Color(0x6d8388),.22
+);
+
+scene.fog.far*=.78;
+
+scene.fog.color.copy(scene.background);
+
+}
+
+};
+
+// ҚОРҚЫНЫШТЫ ДЫБЫС
+
+let audio=null;
+
+document.addEventListener(
+"pointerdown",()=>{
+
+try{
+
+const AC=window.AudioContext ||
+window.webkitAudioContext;
+
+if(!audio && AC)audio=new AC();
+
+if(audio && audio.state==="suspended"){
+
+audio.resume();
+
+}
+
+}catch(e){}
+
+},true);
+
+function monsterSound(){
+
+if(!audio)return;
+
+try{
+
+const osc=audio.createOscillator();
+
+const gain=audio.createGain();
+
+const now=audio.currentTime;
+
+osc.type="sawtooth";
+
+osc.frequency.setValueAtTime(72,now);
+
+osc.frequency.exponentialRampToValueAtTime(
+26,now+.65
+);
+
+gain.gain.setValueAtTime(.045,now);
+
+gain.gain.exponentialRampToValueAtTime(
+.001,now+.75
+);
+
+osc.connect(gain);
+gain.connect(audio.destination);
+
+osc.start(now);
+osc.stop(now+.8);
+
+}catch(e){}
+
+}
+
+// МОНСТРДЫ ЖӨНДЕУ
+
+const previousAttack07=attack;
+
+attack=function(){
+
+if(
+!playing ||
+panelOpen() ||
+cooldown>0
+)return;
+
+if(monsterAlive){
+
+const dx=monster.position.x-camera.position.x;
+
+const dz=monster.position.z-camera.position.z;
+
+const d=Math.hypot(dx,dz);
+
+const weapon=bagData.weapon;
+
+const bow=weapon==="bow";
+
+const range=bow?38:
+weapon==="spear"?5.5:3.8;
+
+const dot=(
+-dx*Math.sin(yaw)-
+dz*Math.cos(yaw)
+)/Math.max(.001,d);
+
+if(
+d<range &&
+(dot>(bow?.974:.58) || d<1.2)
+){
+
+if(bow && bagData.arrows<=0){
+
+message("Жебе таусылды!");
+return;
+
+}
+
+if(bow){
+
+bagData.arrows--;
+
+}
+
+const damage=bow?40:
+weapon==="spear"?35:
+inv.axe?25:18;
+
+monsterHealth=Math.max(
+0,monsterHealth-damage
+);
+
+cooldown=bow?.8:.45;
+
+swing=.32;
+
+message(
+"👹 Көлеңке: "+
+monsterHealth+" HP"
+);
+
+if(monsterHealth<=0){
+
+monsterAlive=false;
+
+monster.visible=false;
+
+monsterUI.style.display="none";
+
+coins+=100;
+
+inv.medicine++;
+
+updateMoney();
+
+message("🏆 Көлеңке жеңілді! +100 монета");
+
+}
+
+return;
+
+}
+
+}
+
+previousAttack07();
+
+};
+
+$("attack").onpointerdown=attack;
+
+// МОНСТРДЫҢ ҚОЗҒАЛЫСЫ
+
+let retreat=0;
+
+let roarTimer=0;
+
+let flashTimer;
+
+function safeShop(){
+
+return Math.abs(camera.position.x)<7.8 &&
+Math.abs(camera.position.z+24)<5.8;
+
+}
+
+updateMonster=function(dt){
+
+const hour=(8+elapsed/10)%24;
+
+const day=Math.floor(elapsed/240)+1;
+
+const night=hour>=20 || hour<5;
+
+bloodMoon=night && day%7===0;
+
+if(!night){
+
+monsterAlive=false;
+
+monster.visible=false;
+
+monsterUI.style.display="none";
+
+return;
+
+}
+
+if(monsterSpawned!==day){
+
+monsterSpawned=day;
+
+monsterMax=bloodMoon?360:180;
+
+monsterHealth=monsterMax;
+
+monsterAlive=true;
+
+monster.visible=true;
+
+monsterCooldown=1.5;
+
+retreat=0;
+
+const angle=R(0,PI*2);
+
+monster.position.set(
+
+limit(
+camera.position.x+Math.sin(angle)*28,
+-355,355
+),
+
+0,
+
+limit(
+camera.position.z+Math.cos(angle)*28,
+-355,355
+)
+
+);
+
+monsterSound();
+
+message(
+bloodMoon?
+"🔴 ҚАНДЫ АЙ!":
+"👁️ Орманда Көлеңке пайда болды!"
+);
+
+}
+
+if(!monsterAlive)return;
+
+if(bloodMoon){
+
+scene.background.lerp(bloodColor,.72);
+
+scene.fog.color.copy(scene.background);
+
+weatherUI.textContent="🔴 ҚАНДЫ АЙ";
+
+}
+
+const p=monster.position;
+
+const dx=camera.position.x-p.x;
+const dz=camera.position.z-p.z;
+
+const d=Math.hypot(dx,dz);
+
+const protectedArea=playerHome()||safeShop();
+
+let angle=Math.atan2(dx,dz);
+
+let speed=bloodMoon?6.3:4.65;
+
+monsterCooldown=Math.max(
+0,monsterCooldown-dt
+);
+
+retreat=Math.max(0,retreat-dt);
+
+roarTimer-=dt;
+
+if(roarTimer<=0 && d<18){
+
+monsterSound();
+
+roarTimer=6;
+
+}
+
+// Үйдің сыртында айналып жүреді
+
+if(protectedArea){
+
+const radius=12;
+
+const desiredX=
+camera.position.x+
+Math.cos(elapsed*.45)*radius;
+
+const desiredZ=
+camera.position.z+
+Math.sin(elapsed*.45)*radius;
+
+angle=Math.atan2(
+desiredX-p.x,
+desiredZ-p.z
+);
+
+speed=3;
+
+}
+
+// Шабуылдан кейін кейін шегінеді
+
+if(retreat>0 && !protectedArea){
+
+angle+=PI;
+
+speed=4;
+
+}
+
+// Оттан қорқу
+
+let afraid=false;
+
+for(const f of fires){
+
+const fx=p.x-f.x;
+const fz=p.z-f.z;
+
+if(
+Math.hypot(fx,fz)<
+(bloodMoon?4:7)
+){
+
+angle=Math.atan2(fx,fz);
+
+speed=5.8;
+
+afraid=true;
+
+break;
+
+}
+
+}
+
+// Нақты шабуыл
+
+if(
+d<2.25 &&
+!protectedArea &&
+!afraid &&
+retreat<=0
+){
+
+speed=0;
+
+if(monsterCooldown<=0){
+
+let damage=bloodMoon?35:22;
+
+if(bagData.shield)damage*=.75;
+
+if(bagData.armor)damage*=.7;
+
+damage=Math.round(damage);
+
+health=Math.max(0,health-damage);
+
+monsterCooldown=2;
+
+retreat=.55;
+
+monsterSound();
+
+const effect=$("damageEffect");
+
+if(effect){
+
+effect.style.opacity="1";
+
+clearTimeout(flashTimer);
+
+flashTimer=setTimeout(()=>{
+
+effect.style.opacity="0";
+
+},350);
+
+}
+
+message("👹 Көлеңке шабуылдады! -"+damage+" HP");
+
+updateStats();
+
+}
+
+}
+
+// Көлеңке ағаштардан өтіп кете алады
+
+p.x=limit(
+p.x+Math.sin(angle)*speed*dt,
+-358,358
+);
+
+p.z=limit(
+p.z+Math.cos(angle)*speed*dt,
+-358,358
+);
+
+monster.rotation.y=angle;
+
+monster.position.y=
+Math.sin(elapsed*4)*.06;
+
+monsterLegs[0].rotation.x=
+Math.sin(elapsed*9)*.38;
+
+monsterLegs[1].rotation.x=
+-Math.sin(elapsed*9)*.38;
+
+if(d<35){
+
+monsterUI.style.display="block";
+
+monsterUI.textContent=
+"👹 КӨЛЕҢКЕ "+
+monsterHealth+"/"+monsterMax+
+" HP • "+Math.floor(d)+" м";
+
+}else{
+
+monsterUI.style.display="none";
+
+}
+
+};
+
+// САУДАГЕРГЕ ЖАҚЫНДАУ
+
+function traderContext(){
+
+const x=camera.position.x;
+
+const z=camera.position.z;
+
+if(Math.abs(z+24)>3.8)return;
+
+if(distance(-4,-25.1)<3.6){
+
+contextButton.style.display="block";
+
+contextButton.textContent=
+"👨‍🌾 ЕРМЕКПЕН СӨЙЛЕСУ";
+
+contextAction=()=>openTrade("sell");
+
+}
+
+if(distance(4,-25.1)<3.6){
+
+contextButton.style.display="block";
+
+contextButton.textContent=
+"🧔 БАТЫРМЕН СӨЙЛЕСУ";
+
+contextAction=()=>openTrade("buy");
+
+}
+
+}
+
+// ЖАҢА СУ КӨРІНІСІ
+
+waterMaterial.color.setHex(0x287f91);
+
+waterMaterial.opacity=.92;
+
+waterMaterial.shininess=120;
+
+waterMaterial.specular.setHex(0xaddbe0);
+
+// V0.7 ЦИКЛІ
+
+let last07=performance.now();
+
+function update07(){
+
+requestAnimationFrame(update07);
+
+const now=performance.now();
+
+const dt=Math.min(
+(now-last07)/1000,.05
+);
+
+last07=now;
+
+mountainScene.position.x=camera.position.x;
+
+mountainScene.position.z=camera.position.z;
+
+if(!playing){
+
+tradePanel.style.display="none";
+
+return;
+
+}
+
+if(panelOpen())return;
+
+traderContext();
+
+updateFishing(dt);
+
+if(quality!==0){
+
+renewGrass();
+
+}
+
+const hour=(8+elapsed/10)%24;
+
+const night=hour>=19 || hour<6;
+
+fireflies.visible=night && quality!==0;
+
+fireflies.position.set(
+camera.position.x,
+Math.sin(elapsed*.6)*.35,
+camera.position.z
+);
+
+fireflies.material.opacity=
+.55+Math.sin(elapsed*2)*.25;
+
+for(const t of traders){
+
+t.person.position.y=
+t.baseY+
+Math.sin(elapsed*1.8+t.x)*.015;
+
+const dx=camera.position.x-t.x;
+
+const dz=camera.position.z+27;
+
+t.person.rotation.y=limit(
+Math.atan2(dx,dz),
+-.55,.55
+);
+
+for(let i=0;i<t.arms.length;i++){
+
+t.arms[i].rotation.x=
+Math.sin(elapsed*1.5+i)*.08;
+
+}
+
+}
+
+shopLight.intensity=
+night?55:22;
+
+shopLight.visible=distance(0,-24)<45;
+
+lake.position.y=
+.095+Math.sin(elapsed*1.4)*.016;
+
+waterMaterial.opacity=
+.89+Math.sin(elapsed*1.2)*.035;
+
+for(const f of swimmingFish){
+
+const a=f.phase+elapsed*f.speed;
+
+f.g.position.set(
+70+Math.sin(a)*f.radius,
+.13+Math.sin(elapsed*3+f.phase)*.04,
+-35+Math.cos(a)*f.radius*.8
+);
+
+f.g.rotation.y=a+PI/2;
+
+f.tail.rotation.y=
+Math.sin(elapsed*10+f.phase)*.4;
+
+f.g.visible=distance(70,-35)<60;
+
+}
+
+}
+
+const menuText=document.querySelectorAll(
+"#menu p"
+);
+
+if(menuText.length){
+
+menuText[menuText.length-1].textContent=
+"NURASYL GAMES • V0.7";
+
+}
+
+$("info").textContent=
+"🏪 GRAPHICS & TRADING UPDATE";
+
+document.title="QARA FOREST V0.7";
+
+updateMoney();
+
+update07();
+
+window.v07Ready=true;
+
+}
+
+// АЛДЫҢҒЫ НҰСҚАЛАРДЫ БІРІКТІРУ
+
+const statusText=document.getElementById("status");
+
+const progress=document.getElementById("progress");
+
+const frame=document.getElementById("game");
+
+function status(text,value){
+
+statusText.textContent=text;
+
+progress.style.width=value+"%";
+
+}
+
+async function getFile(name){
+
+const response=await fetch(
+"./"+name,
+{cache:"no-cache"}
+);
+
+if(!response.ok){
+
+throw Error(name+" табылмады");
+
+}
+
+return response.text();
+
+}
+
+function parseHTML(html){
+
+return new DOMParser().parseFromString(
+html,"text/html"
+);
+
+}
+
+function fail(text){
+
+statusText.textContent="Қате: "+text;
+
+progress.style.background="#db6666";
+
+}
+
+async function start(){
+
+try{
+
+status("Алдыңғы нұсқалар жүктелуде...",15);
+
+const [html5,html6]=await Promise.all([
+
+getFile("v05.html"),
+
+getFile("v06.html")
+
+]);
+
+const doc5=parseHTML(html5);
+
+const doc6=parseHTML(html6);
+
+const script5=Array.from(doc5.scripts).find(
+
+s=>s.textContent.includes(
+"function graphicsUpdate"
+)
+
+);
+
+const script6=Array.from(doc6.scripts).find(
+
+s=>s.textContent.includes(
+"function installV06"
+)
+
+);
+
+if(!script5||!script6){
+
+throw Error("V0.5 немесе V0.6 коды сәйкес емес");
+
+}
+
+status("Сауда жүйесі қосылуда...",35);
+
+let s6=script6.textContent;
+
+const start6=s6.indexOf(
+"function installV06"
+);
+
+const end6=s6.indexOf(
+"const frame=document.getElementById",
+start6
+);
+
+if(start6<0||end6<0){
+
+throw Error("V0.6 функциясы табылмады");
+
+}
+
+s6=s6.slice(start6,end6);
+
+const mark=/window\.v06Ready\s*=\s*true\s*;/;
+
+if(!mark.test(s6)){
+
+throw Error("V0.6 аяқталу белгісі табылмады");
+
+}
+
+s6=s6.replace(
+
+mark,
+
+()=>`
+window.v06Ready=true;
+(${installV07.toString()})();
+`
+
+);
+
+window.prepareAnimals=function(animalScript){
+
+const code=animalScript.textContent;
+
+const marker=/window\.wildUpdateInstalled\s*=\s*true\s*;/;
+
+if(!marker.test(code)){
+
+throw Error("Аңшы жүйесі сәйкес емес");
+
+}
+
+animalScript.textContent=code.replace(
+
+marker,
+
+()=>`
+window.QFwild={
+items:wildlife,
+setWeapon:setWeapon,
+animals:animals
+};
+window.wildUpdateInstalled=true;
+`
+
+);
+
+};
+
+window.prepareWorld=function(doc){
+
+const script=doc.createElement("script");
+
+script.textContent=
+"try{"+
+s6+
+"\ninstallV06();"+
+"}catch(e){window.v07Error=e.message;}";
+
+doc.body.appendChild(script);
+
+};
+
+let s5=script5.textContent;
+
+const markerAnimals=
+/doc3\.body\.appendChild\(animalScript\)\s*;/;
+
+const markerGraphics=
+/doc3\.body\.appendChild\(newScript\)\s*;/;
+
+if(
+!markerAnimals.test(s5) ||
+!markerGraphics.test(s5)
+){
+
+throw Error("V0.5 жүктеу жүйесі сәйкес емес");
+
+}
+
+s5=s5.replace(
+
+markerAnimals,
+
+()=>`
+parent.prepareAnimals(animalScript);
+doc3.body.appendChild(animalScript);
+`
+
+);
+
+s5=s5.replace(
+
+markerGraphics,
+
+()=>`
+doc3.body.appendChild(newScript);
+parent.prepareWorld(doc3);
+`
+
+);
+
+script5.textContent=s5;
+
+status("Графика мен әлем жасалуда...",60);
+
+frame.srcdoc=
+"<!DOCTYPE html>\n"+
+doc5.documentElement.outerHTML;
+
+let attempts=0;
+
+const check=setInterval(()=>{
+
+attempts++;
+
+try{
+
+const outer=frame.contentDocument;
+
+if(!outer)return;
+
+const oldStatus=outer.getElementById("status");
+
+if(
+oldStatus &&
+oldStatus.textContent.includes("Қате")
+){
+
+throw Error(oldStatus.textContent);
+
+}
+
+const inner=outer.getElementById("game");
+
+if(inner && inner.contentWindow){
+
+const w=inner.contentWindow;
+
+if(w.v07Error){
+
+throw Error(w.v07Error);
+
+}
+
+if(w.v07Ready){
+
+clearInterval(check);
+
+status("Ойын дайын!",100);
+
+setTimeout(()=>{
+
+document.getElementById(
+"loading"
+).style.display="none";
+
+},850);
+
+return;
+
+}
+
+}
+
+if(attempts===15){
+
+status("Сауда үйі дайындалуда...",80);
+
+}
+
+if(attempts>180){
+
+throw Error(
+"Жүктеу ұзаққа созылды. Интернет пен файлдарды тексер."
+);
+
+}
+
+}catch(e){
+
+clearInterval(check);
+
+fail(e.message);
+
+}
+
+},350);
+
+}catch(e){
+
+fail(e.message);
+
+}
+
+}
+
+start();
+
+</script>
+
+</body>
+</html>
