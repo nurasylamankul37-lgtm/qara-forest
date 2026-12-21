@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>QARA FOREST V0.4</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+background:#0b1710;
+overflow:hidden;
+color:white;
+font-family:Arial,sans-serif;
+}
+
+iframe{
+position:fixed;
+inset:0;
+width:100%;
+height:100%;
+border:0;
+display:block;
+background:#0b1710;
+}
+
+#loading{
+position:fixed;
+inset:0;
+background:#0b1710;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:18px;
+text-align:center;
+padding:25px;
+z-index:100;
+}
+
+#loading h1{
+color:#a5db79;
+}
+
+#loading p{
+color:#d5ead0;
+line-height:1.6;
+}
+</style>
+</head>
+
+<body>
+
+<iframe id="game" title="QARA FOREST"></iframe>
+
+<div id="loading">
+<div style="font-size:60px">🐺</div>
+<h1>QARA FOREST</h1>
+<p id="status">V0.4 жүктелуде...</p>
+</div>
+
+<script>
+
+function installWildUpdate(){
+
+if(window.wildUpdateInstalled)return;
+
+const animals=[];
+const wildlife = {
+    meat:0,
+    cooked:0,
+    leather:0,
+    arrows:0,
+    spear:false,
+    bow:false,
+    shield:false,
+    armor:false,
+    weapon:"axe",
+    hunted:0
+};
+
+const animalNames={
+    wolf:"Қасқыр",
+    bear:"Аю",
+    deer:"Бұғы",
+    rabbit:"Қоян",
+    boar:"Қабан"
+};
+
+const animalIcons={
+    wolf:"🐺",
+    bear:"🐻",
+    deer:"🦌",
+    rabbit:"🐇",
+    boar:"🐗"
+};
+
+const animalData={
+
+    wolf:{
+        count:8,
+        hp:60,
+        speed:4.5,
+        damage:12,
+        detect:15,
+        scale:1,
+        color:0x777b80,
+        meat:2,
+        leather:1
+    },
+
+    bear:{
+        count:3,
+        hp:150,
+        speed:3.7,
+        damage:25,
+        detect:11,
+        scale:1.65,
+        color:0x63432d,
+        meat:5,
+        leather:3
+    },
+
+    deer:{
+        count:10,
+        hp:45,
+        speed:6,
+        damage:0,
+        detect:13,
+        scale:1.15,
+        color:0xa97143,
+        meat:4,
+        leather:2
+    },
+
+    rabbit:{
+        count:15,
+        hp:15,
+        speed:5,
+        damage:0,
+        detect:7,
+        scale:.46,
+        color:0xb4ada0,
+        meat:1,
+        leather:1
+    },
+
+    boar:{
+        count:5,
+        hp:85,
+        speed:4,
+        damage:16,
+        detect:8,
+        scale:1.1,
+        color:0x554437,
+        meat:3,
+        leather:2
+    }
+
+};
+
+// ЖАҢА ДИЗАЙН
+
+const style=document.createElement("style");
+
+style.textContent=`
+
+#wildButton{
+position:absolute;
+pointer-events:auto;
+left:220px;
+top:12px;
+width:55px;
+height:55px;
+border-radius:14px;
+background:#263d27dc;
+border:2px solid #a6c88c;
+font-size:26px;
+}
+
+#weaponButton{
+position:absolute;
+pointer-events:auto;
+bottom:115px;
+left:155px;
+width:53px;
+height:53px;
+background:#33291dde;
+border:2px solid #d8ac69;
+border-radius:50%;
+font-size:24px;
+}
+
+#animalInfo{
+display:none;
+position:absolute;
+left:50%;
+top:16%;
+transform:translateX(-50%);
+background:#121912de;
+border:1px solid #ffffff33;
+padding:8px 16px;
+border-radius:12px;
+font-size:13px;
+text-align:center;
+min-width:150px;
+}
+
+#animalHealth{
+height:7px;
+margin-top:7px;
+background:#4a3030;
+overflow:hidden;
+border-radius:8px;
+}
+
+#animalHealthFill{
+background:#ef4949;
+width:100%;
+height:100%;
+}
+
+#damageEffect{
+position:absolute;
+inset:0;
+pointer-events:none;
+box-shadow:inset 0 0 85px 25px #ff000098;
+opacity:0;
+transition:opacity .25s;
+}
+
+#wildPanel{
+display:none;
+position:fixed;
+inset:0;
+background:#000a;
+z-index:90;
+align-items:center;
+justify-content:center;
+}
+
+#wildWindow{
+width:min(620px,94vw);
+max-height:90vh;
+max-height:90dvh;
+background:#14251a;
+border:1px solid #7da65b;
+border-radius:18px;
+display:flex;
+flex-direction:column;
+overflow:hidden;
+}
+
+#wildHeader{
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:12px 16px;
+border-bottom:1px solid #ffffff25;
+}
+
+#wildHeader h2{
+font-size:18px;
+color:#bde69b;
+}
+
+#wildClose{
+width:37px;
+height:37px;
+background:#873c35;
+font-size:20px;
+}
+
+#wildContent{
+padding:12px;
+min-height:0;
+overflow-y:auto;
+touch-action:pan-y;
+-webkit-overflow-scrolling:touch;
+}
+
+#wildNotice{
+padding:10px;
+color:#ffe195;
+background:#0003;
+text-align:center;
+font-size:13px;
+}
+
+.wildRow{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+background:#ffffff0c;
+border:1px solid #ffffff18;
+border-radius:12px;
+padding:12px;
+margin-bottom:9px;
+}
+
+.wildRow b{
+font-size:15px;
+}
+
+.wildRow small{
+display:block;
+font-size:12px;
+color:#c3d4b5;
+margin-top:6px;
+line-height:1.5;
+}
+
+.wildRow button{
+background:#91c962;
+color:#152711;
+padding:12px;
+font-weight:bold;
+min-width:80px;
+}
+
+.wildRow button:disabled{
+background:#466043;
+color:#a9c7a0;
+}
+
+@media(max-height:450px){
+
+#wildButton{
+left:210px;
+width:48px;
+height:48px;
+font-size:23px;
+}
+
+#weaponButton{
+left:145px;
+bottom:105px;
+width:48px;
+height:48px;
+}
+
+#animalInfo{
+top:21%;
+}
+
+}
+
+@media(max-width:550px){
+
+#wildButton{
+left:80px;
+top:130px;
+width:52px;
+height:52px;
+}
+
+#weaponButton{
+left:150px;
+bottom:55px;
+width:45px;
+height:45px;
+}
+
+#animalInfo{
+top:24%;
+}
+
+}
+
+`;
+
+document.head.appendChild(style);
+
+// БАТЫРМАЛАР
+
+function ui(tag,id,text,parent){
+
+    const el=document.createElement(tag);
+
+    el.id=id;
+    el.textContent=text||"";
+
+    parent.appendChild(el);
+
+    return el;
+
+}
+
+const hud=$("hud");
+
+const wildButton=ui(
+    "button","wildButton","🐺",hud
+);
+
+const weaponButton=ui(
+    "button","weaponButton","🪓",hud
+);
+
+const damageEffect=ui(
+    "div","damageEffect","",hud
+);
+
+const animalInfo=ui(
+    "div","animalInfo","",hud
+);
+
+animalInfo.innerHTML=`
+<div id="animalName"></div>
+<div id="animalHealth">
+<div id="animalHealthFill"></div>
+</div>
+`;
+
+const wildPanel=ui(
+    "div","wildPanel","",document.body
+);
+
+wildPanel.innerHTML=`
+
+<div id="wildWindow">
+
+<div id="wildHeader">
+<h2>🐺 АҢШЫ СӨМКЕСІ</h2>
+<button id="wildClose">✕</button>
+</div>
+
+<div id="wildContent"></div>
+
+<div id="wildNotice">
+Аң аула және жаңа құрал жаса!
+</div>
+
+</div>
+
+`;
+
+const wildContent=$("wildContent");
+const wildNotice=$("wildNotice");
+
+const oldPanelOpen=panelOpen;
+
+panelOpen=function(){
+
+    return oldPanelOpen() ||
+        wildPanel.style.display==="flex";
+
+};
+
+const oldClosePanel=closePanel;
+
+closePanel=function(){
+
+    wildPanel.style.display="none";
+
+    oldClosePanel();
+
+};
+
+// ЖАНУАР МОДЕЛЬДЕРІ
+
+const cubeGeometry=new THREE.BoxGeometry(1,1,1);
+
+const materials=new Map();
+
+function animalBox(
+    parent,x,y,z,w,h,d,color
+){
+
+    if(!materials.has(color)){
+
+        materials.set(
+            color,
+            new THREE.MeshLambertMaterial({
+                color:color,
+                flatShading:true
+            })
+        );
+
+    }
+
+    const part=new THREE.Mesh(
+        cubeGeometry,
+        materials.get(color)
+    );
+
+    part.position.set(x,y,z);
+    part.scale.set(w,h,d);
+
+    parent.add(part);
+
+    return part;
+
+}
+
+function createAnimal(type,x,z){
+
+    const data=animalData[type];
+
+    const group=new THREE.Group();
+
+    scene.add(group);
+
+    group.position.set(x,0,z);
+
+    group.scale.setScalar(data.scale);
+
+    const color=data.color;
+
+    const legs=[];
+
+    const isBear=type==="bear";
+    const isRabbit=type==="rabbit";
+    const isDeer=type==="deer";
+
+    const bodyY=isDeer?1.35:.95;
+
+    const bodyWidth=isBear?1.15:.8;
+
+    // ДЕНЕ
+    animalBox(
+        group,
+        0,bodyY,0,
+        bodyWidth,
+        isBear?.95:.7,
+        1.65,
+        color
+    );
+
+    // АЯҚТАР
+    for(const a of [-1,1]){
+
+        for(const b of [-1,1]){
+
+            const legHeight=bodyY-.15;
+
+            const leg=animalBox(
+                group,
+                a*.27,
+                legHeight/2,
+                b*.54,
+                .22,
+                legHeight,
+                .25,
+                color
+            );
+
+            legs.push(leg);
+
+        }
+
+    }
+
+    const headY=isDeer?1.95:1.23;
+
+    if(isDeer){
+
+        animalBox(
+            group,
+            0,1.62,.67,
+            .35,.8,.45,
+            color
+        );
+
+    }
+
+    // БАС
+    animalBox(
+        group,
+        0,headY,.9,
+        .72,.67,.67,
+        color
+    );
+
+    // ТҰМСЫҚ
+    animalBox(
+        group,
+        0,headY-.09,1.27,
+        .44,.29,.37,
+        type==="boar"?0x936f65:0x8d7968
+    );
+
+    // МҰРЫН
+    animalBox(
+        group,
+        0,headY-.05,1.47,
+        .24,.14,.1,
+        0x181817
+    );
+
+    for(const s of [-1,1]){
+
+        // КӨЗДЕР
+        animalBox(
+            group,
+            s*.21,headY+.1,1.25,
+            .09,.09,.05,
+            0x151515
+        );
+
+        // ҚҰЛАҚТАР
+        const ear=animalBox(
+            group,
+            s*.23,
+            headY+(isRabbit?.69:.39),
+            .82,
+            .16,
+            isRabbit?.85:.27,
+            .19,
+            color
+        );
+
+        ear.rotation.z=-s*.12;
+
+        // БҰҒЫ МҮЙІЗІ
+        if(type==="deer"){
+
+            const antler=animalBox(
+                group,
+                s*.32,2.53,.87,
+                .09,.8,.12,
+                0x755334
+            );
+
+            antler.rotation.z=-s*.28;
+
+            animalBox(
+                group,
+                s*.49,2.65,.86,
+                .38,.08,.1,
+                0x755334
+            );
+
+        }
+
+        // ҚАБАН ТІСІ
+        if(type==="boar"){
+
+            animalBox(
+                group,
+                s*.23,1.13,1.35,
+                .08,.28,.08,
+                0xe9e1c7
+            );
+
+        }
+
+    }
+
+    // ҚҰЙРЫҚ
+    const tail=animalBox(
+        group,
+        0,bodyY,-.96,
+        .18,.18,
+        type==="wolf"?.65:.25,
+        isRabbit?0xffffff:color
+    );
+
+    tail.rotation.x=.3;
+
+    const animal={
+        type,
+        data,
+        group,
+        legs,
+        hp:data.hp,
+        active:true,
+        direction:Math.random()*Math.PI*2,
+        changeTime:random(1,5),
+        cooldown:0,
+        animation:Math.random()*10,
+        angry:0
+    };
+
+    animals.push(animal);
+
+}
+
+// ЖАНУАРЛАРДЫ ОРНАЛАСТЫРУ
+
+for(const type of Object.keys(animalData)){
+
+    const data=animalData[type];
+
+    for(let i=0;i<data.count;i++){
+
+        let x,z;
+
+        do{
+
+            x=random(-105,105);
+            z=random(-105,105);
+
+        }while(Math.hypot(x,z)<22);
+
+        if(type==="deer" && i===0){
+
+            x=-6;
+            z=-16;
+
+        }
+
+        if(type==="rabbit" && i===0){
+
+            x=7;
+            z=-12;
+
+        }
+
+        if(type==="wolf" && i===0){
+
+            x=23;
+            z=-18;
+
+        }
+
+        createAnimal(type,x,z);
+
+    }
+
+}
+
+// ҚАРУЛАРДЫҢ 3D МОДЕЛЬДЕРІ
+
+const spearModel=new THREE.Group();
+
+camera.add(spearModel);
+
+spearModel.position.set(.38,-.37,-.78);
+spearModel.rotation.z=-.2;
+spearModel.visible=false;
+
+box(
+    spearModel,
+    0,.15,0,
+    .045,1.05,.045,
+    0x89562d
+);
+
+const spearTip=mesh(
+    new THREE.ConeGeometry(.085,.29,5),
+    0xbfc8cc,
+    spearModel
+);
+
+spearTip.position.y=.81;
+
+const bowModel=new THREE.Group();
+
+camera.add(bowModel);
+
+bowModel.position.set(.36,-.1,-.85);
+bowModel.visible=false;
+
+for(let i=0;i<12;i++){
+
+    const a=-1.25+i/11*2.5;
+
+    const segment=box(
+        bowModel,
+        Math.cos(a)*.23,
+        Math.sin(a)*.5,
+        0,
+        .04,.115,.04,
+        0x946134
+    );
+
+    segment.rotation.z=a*.55;
+
+}
+
+box(
+    bowModel,
+    .075,0,0,
+    .008,.96,.008,
+    0xdddccf
+);
+
+box(
+    bowModel,
+    .1,0,-.25,
+    .025,.025,.8,
+    0x9c7346
+);
+
+// ҚАРУ ТАҢДАУ
+
+function setWeapon(type){
+
+    wildlife.weapon=type;
+
+    axe.visible=type==="axe";
+
+    spearModel.visible=type==="spear";
+
+    bowModel.visible=type==="bow";
+
+    const icons={
+        axe:"🪓",
+        spear:"🗡️",
+        bow:"🏹"
+    };
+
+    const labels={
+        axe:"Балта",
+        spear:"Найза",
+        bow:"Садақ"
+    };
+
+    $("attack").textContent=icons[type];
+
+    weaponButton.textContent=icons[type];
+
+    message(
+        labels[type]+
+        (type==="bow"?
+        " • "+wildlife.arrows+" жебе":"")
+    );
+
+}
+
+weaponButton.onclick=()=>{
+
+    const available=["axe"];
+
+    if(wildlife.spear){
+        available.push("spear");
+    }
+
+    if(wildlife.bow){
+        available.push("bow");
+    }
+
+    if(available.length===1){
+
+        message("🐺 мәзірінен жаңа қару жаса!");
+
+        return;
+
+    }
+
+    const i=available.indexOf(wildlife.weapon);
+
+    setWeapon(
+        available[(i+1)%available.length]
+    );
+
+};
+
+// ЖАҢА КРАФТ РЕЦЕПТТЕРІ
+
+const wildRecipes=[
+
+{
+    id:"spear",
+    name:"🗡️ Найза",
+    cost:{wood:5,stone:2},
+    desc:"35 шабуыл күші",
+    permanent:true
+},
+
+{
+    id:"bow",
+    name:"🏹 Садақ",
+    cost:{wood:8,rope:2},
+    desc:"Алыстан аң аулау",
+    permanent:true
+},
+
+{
+    id:"arrows",
+    name:"➶ 10 жебе",
+    cost:{wood:3,stone:2},
+    desc:"Садаққа арналған",
+    amount:10
+},
+
+{
+    id:"shield",
+    name:"🛡️ Ағаш қалқан",
+    cost:{wood:10,rope:2},
+    desc:"Алынатын зиянды 25% азайтады",
+    permanent:true
+},
+
+{
+    id:"armor",
+    name:"🧥 Тері киімі",
+    cost:{leather:5,rope:2},
+    desc:"Алынатын зиянды 30% азайтады",
+    permanent:true
+}
+
+];
+
+const resourceNames={
+    wood:"🪵 Ағаш",
+    stone:"🪨 Тас",
+    rope:"🪢 Арқан",
+    leather:"Тері"
+};
+
+function amountOf(id){
+
+    if(id==="leather"){
+        return wildlife.leather;
+    }
+
+    return inv[id]||0;
+
+}
+
+function makeWildItem(recipe){
+
+    if(
+        recipe.permanent &&
+        wildlife[recipe.id]
+    ){
+        return;
+    }
+
+    for(const key in recipe.cost){
+
+        if(amountOf(key)<recipe.cost[key]){
+
+            wildNotice.textContent=
+                "❌ Ресурстар жеткіліксіз!";
+
+            return;
+
+        }
+
+    }
+
+    for(const key in recipe.cost){
+
+        if(key==="leather"){
+
+            wildlife.leather-=recipe.cost[key];
+
+        }else{
+
+            inv[key]-=recipe.cost[key];
+
+        }
+
+    }
+
+    if(recipe.permanent){
+
+        wildlife[recipe.id]=true;
+
+    }else{
+
+        wildlife[recipe.id]+=recipe.amount;
+
+    }
+
+    if(
+        recipe.id==="spear" ||
+        recipe.id==="bow"
+    ){
+
+        setWeapon(recipe.id);
+
+    }
+
+    updateInventory();
+
+    drawWildMenu();
+
+    wildNotice.textContent=
+        "✅ "+recipe.name+" жасалды!";
+
+}
+
+// ОТ ЖАНЫНДА ЕТ ПІСІРУ
+
+function cookMeat(){
+
+    if(wildlife.meat<1){
+
+        wildNotice.textContent=
+            "Алдымен аң аула!";
+
+        return;
+
+    }
+
+    const nearFire=fires.some(f=>
+
+        Math.hypot(
+            camera.position.x-f.x,
+            camera.position.z-f.z
+        )<5
+
+    );
+
+    if(!nearFire){
+
+        wildNotice.textContent=
+            "🔥 Отқа жақындау керек!";
+
+        return;
+
+    }
+
+    wildlife.meat--;
+    wildlife.cooked++;
+
+    drawWildMenu();
+
+    wildNotice.textContent="🍖 Ет пісірілді!";
+
+}
+
+function eatMeat(){
+
+    if(wildlife.cooked<1){
+
+        wildNotice.textContent=
+            "Піскен ет жоқ!";
+
+        return;
+
+    }
+
+    if(food>=100 && health>=100){
+
+        wildNotice.textContent=
+            "Қарның тоқ!";
+
+        return;
+
+    }
+
+    wildlife.cooked--;
+
+    food=Math.min(100,food+55);
+    health=Math.min(100,health+15);
+
+    updateStats();
+
+    drawWildMenu();
+
+    wildNotice.textContent=
+        "🍖 +55 тамақ, +15 денсаулық";
+
+}
+
+// ЖАҢА МӘЗІР
+
+function wildRow(
+    title,desc,buttonText,action,disabled=false
+){
+
+    const row=document.createElement("div");
+
+    row.className="wildRow";
+
+    const info=document.createElement("div");
+
+    info.innerHTML=
+        "<b>"+title+"</b>"+
+        "<small>"+desc+"</small>";
+
+    row.appendChild(info);
+
+    if(buttonText){
+
+        const b=document.createElement("button");
+
+        b.textContent=buttonText;
+
+        b.disabled=disabled;
+
+        b.onclick=action;
+
+        row.appendChild(b);
+
+    }
+
+    wildContent.appendChild(row);
+
+}
+
+function drawWildMenu(){
+
+    const scroll=wildContent.scrollTop;
+
+    wildContent.innerHTML="";
+
+    wildRow(
+        "🎒 Аңшы ресурстары",
+        "🥩 Шикі ет: "+wildlife.meat+
+        "　🍖 Піскен ет: "+wildlife.cooked+
+        "<br>Тері: "+wildlife.leather+
+        "　➶ Жебе: "+wildlife.arrows+
+        "<br>🪵 "+inv.wood+
+        "　🪨 "+inv.stone+
+        "　🪢 "+inv.rope+
+        "<br>Ауланған аңдар: "+wildlife.hunted
+    );
+
+    wildRow(
+        "🥩 Ет пісіру",
+        "Оттың жанында тұру қажет",
+        "ПІСІРУ",
+        cookMeat
+    );
+
+    wildRow(
+        "🍖 Піскен ет",
+        "+55 тамақ, +15 денсаулық",
+        "ЖЕУ",
+        eatMeat
+    );
+
+    for(const recipe of wildRecipes){
+
+        const cost=Object.entries(recipe.cost)
+            .map(([key,value])=>
+                resourceNames[key]+" "+value
+            ).join(" + ");
+
+        const owned=!!(
+            recipe.permanent &&
+            wildlife[recipe.id]
+        );
+
+        wildRow(
+            recipe.name,
+            cost+"<br>"+recipe.desc,
+            owned?"✓ БАР":"ЖАСАУ",
+            ()=>makeWildItem(recipe),
+            owned
+        );
+
+    }
+
+    wildContent.scrollTop=scroll;
+
+}
+
+wildButton.onclick=()=>{
+
+    if(!playing)return;
+
+    resetControls();
+
+    wildPanel.style.display="flex";
+
+    wildNotice.textContent=
+        "Қару жаса немесе ет пісір!";
+
+    drawWildMenu();
+
+};
+
+$("wildClose").onclick=()=>{
+
+    wildPanel.style.display="none";
+
+};
+
+// ҮЙДІҢ ІШІН ТЕКСЕРУ
+
+function insideHome(x,z,padding=0){
+
+    for(const house of houses){
+
+        const p=localPoint(house,x,z);
+
+        if(
+            Math.abs(p.x)<4+padding &&
+            Math.abs(p.z)<4+padding
+        ){
+
+            return true;
+
+        }
+
+    }
+
+    return false;
+
+}
+
+// АҢДЫ НЫСАНАҒА АЛУ
+
+const aimDirection=new THREE.Vector3();
+
+function targetAnimal(){
+
+    const range=
+        wildlife.weapon==="bow"?38:
+        wildlife.weapon==="spear"?5.5:3.7;
+
+    const bow=wildlife.weapon==="bow";
+
+    camera.getWorldDirection(aimDirection);
+
+    let result=null;
+    let best=Infinity;
+
+    for(const a of animals){
+
+        if(!a.active)continue;
+
+        const pos=a.group.position;
+
+        const dx=pos.x-camera.position.x;
+        const dz=pos.z-camera.position.z;
+
+        const dy=a.data.scale-camera.position.y;
+
+        const horizontal=Math.hypot(dx,dz);
+
+        if(horizontal>range)continue;
+
+        const distance=Math.hypot(dx,dy,dz);
+
+        let dot;
+
+        if(bow){
+
+            dot=(
+                dx*aimDirection.x+
+                dy*aimDirection.y+
+                dz*aimDirection.z
+            )/Math.max(.001,distance);
+
+            if(dot<.989)continue;
+
+        }else{
+
+            dot=(
+                -dx*Math.sin(yaw)-
+                dz*Math.cos(yaw)
+            )/Math.max(horizontal,.001);
+
+            if(dot<.58 && horizontal>1.2){
+                continue;
+            }
+
+        }
+
+        // ҮЙДІҢ ҚАБЫРҒАСЫ АРҚЫЛЫ ШАБУЫЛДАМАУ
+        let blocked=false;
+
+        if(houses.length){
+
+            const count=Math.ceil(horizontal);
+
+            for(let i=1;i<count;i++){
+
+                const t=i/count;
+
+                if(insideHome(
+                    camera.position.x+dx*t,
+                    camera.position.z+dz*t
+                )){
+
+                    blocked=true;
+                    break;
+
+                }
+
+            }
+
+        }
+
+        if(blocked)continue;
+
+        const score=horizontal+(1-dot)*25;
+
+        if(score<best){
+
+            best=score;
+            result=a;
+
+        }
+
+    }
+
+    return result;
+
+}
+
+// ЖЕБЕ АНИМАЦИЯСЫ
+
+const arrowsInAir=[];
+
+const arrowGeometry=new THREE.BoxGeometry(
+    .035,.035,.85
+);
+
+const arrowMaterial=new THREE.MeshLambertMaterial({
+    color:0xbd9151
+});
+
+function showArrow(animal){
+
+    const arrow=new THREE.Mesh(
+        arrowGeometry,
+        arrowMaterial
+    );
+
+    arrow.position.copy(camera.position);
+
+    arrow.position.y-=.15;
+
+    const end=animal.group.position.clone();
+
+    end.y+=animal.data.scale;
+
+    arrow.lookAt(end);
+
+    scene.add(arrow);
+
+    arrowsInAir.push({
+        arrow,
+        start:arrow.position.clone(),
+        end,
+        progress:0
+    });
+
+}
+
+// АҢ АУЛАУ
+
+const previousAttack=attack;
+
+attack=function(){
+
+    if(!playing || panelOpen() || cooldown>0){
+        return;
+    }
+
+    const animal=targetAnimal();
+
+    if(!animal){
+
+        if(wildlife.weapon==="axe"){
+
+            previousAttack();
+
+        }else{
+
+            message(
+                "Аңды нысанаға ал немесе балтаға ауыс"
+            );
+
+        }
+
+        return;
+
+    }
+
+    let damage=inv.axe?25:18;
+
+    if(wildlife.weapon==="spear"){
+
+        damage=35;
+
+    }
+
+    if(wildlife.weapon==="bow"){
+
+        if(wildlife.arrows<=0){
+
+            message("➶ Жебе таусылды!");
+
+            return;
+
+        }
+
+        wildlife.arrows--;
+
+        damage=40;
+
+        showArrow(animal);
+
+    }
+
+    cooldown=
+        wildlife.weapon==="bow"?.8:.45;
+
+    swing=.32;
+
+    animal.hp=Math.max(0,animal.hp-damage);
+    animal.angry=8;
+
+    if(animal.hp<=0){
+
+        animal.active=false;
+
+        scene.remove(animal.group);
+
+        wildlife.meat+=animal.data.meat;
+        wildlife.leather+=animal.data.leather;
+        wildlife.hunted++;
+
+        message(
+            "🥩 +"+animal.data.meat+
+            " ет | +"+animal.data.leather+
+            " тері"
+        );
+
+        animalInfo.style.display="none";
+
+    }else{
+
+        message(
+            animalIcons[animal.type]+
+            " "+animalNames[animal.type]+
+            ": "+animal.hp+" HP"
+        );
+
+    }
+
+};
+
+$("attack").onpointerdown=attack;
+
+// ОЙЫНШЫҒА ЗИЯН КЕЛУІ
+
+let damageTimer;
+
+function receiveDamage(animal){
+
+    let damage=animal.data.damage;
+
+    if(wildlife.shield){
+        damage*=.75;
+    }
+
+    if(wildlife.armor){
+        damage*=.7;
+    }
+
+    damage=Math.max(1,Math.round(damage));
+
+    health=Math.max(0,health-damage);
+
+    damageEffect.style.opacity="1";
+
+    clearTimeout(damageTimer);
+
+    damageTimer=setTimeout(()=>{
+
+        damageEffect.style.opacity="0";
+
+    },300);
+
+    message(
+        animalIcons[animal.type]+" "+
+        animalNames[animal.type]+
+        " шабуылдады! -"+damage+" HP"
+    );
+
+    updateStats();
+
+}
+
+// ЖАНУАРЛАРДЫҢ ҚОЗҒАЛЫСЫ
+
+let previous=performance.now();
+
+function updateWildlife(){
+
+    requestAnimationFrame(updateWildlife);
+
+    const now=performance.now();
+
+    const dt=Math.min((now-previous)/1000,.05);
+
+    previous=now;
+
+    if(!playing || panelOpen())return;
+
+    const px=camera.position.x;
+    const pz=camera.position.z;
+
+    const safe=insideHome(px,pz);
+
+    const hour=(8+elapsed/10)%24;
+
+    const night=hour>=19 || hour<6;
+
+    for(const animal of animals){
+
+        if(!animal.active)continue;
+
+        const group=animal.group;
+
+        const position=group.position;
+
+        const dx=px-position.x;
+        const dz=pz-position.z;
+
+        const distance=Math.hypot(dx,dz);
+
+        // АЛЫСТАҒЫ ЖАНУАРЛАРДЫ ОҢТАЙЛАНДЫРУ
+
+        group.visible=distance<75;
+
+        if(distance>75)continue;
+
+        const data=animal.data;
+
+        animal.cooldown=Math.max(
+            0,
+            animal.cooldown-dt
+        );
+
+        animal.angry=Math.max(
+            0,
+            animal.angry-dt
+        );
+
+        animal.changeTime-=dt;
+
+        let speed=.8;
+
+        let detect=data.detect;
+
+        if(animal.type==="wolf" && night){
+
+            detect=25;
+
+        }
+
+        if(animal.changeTime<=0){
+
+            animal.direction=
+                Math.random()*Math.PI*2;
+
+            animal.changeTime=random(2,6);
+
+        }
+
+        // ЖЫРТҚЫШТАР
+
+        if(data.damage>0){
+
+            if(
+                !safe &&
+                (distance<detect || animal.angry>0)
+            ){
+
+                animal.direction=Math.atan2(dx,dz);
+
+                speed=data.speed;
+
+                if(distance<1.9*data.scale){
+
+                    speed=0;
+
+                    if(animal.cooldown<=0){
+
+                        receiveDamage(animal);
+
+                        animal.cooldown=1.8;
+
+                    }
+
+                }
+
+            }
+
+        }else{
+
+            // БҰҒЫ МЕН ҚОЯН ҚАШАДЫ
+
+            if(
+                distance<detect ||
+                animal.angry>0
+            ){
+
+                animal.direction=Math.atan2(-dx,-dz);
+
+                speed=data.speed;
+
+            }
+
+        }
+
+        // ҚАСҚЫР ОТТАН ҚОРҚАДЫ
+
+        if(animal.type==="wolf"){
+
+            for(const fire of fires){
+
+                const fx=position.x-fire.x;
+                const fz=position.z-fire.z;
+
+                if(Math.hypot(fx,fz)<6){
+
+                    animal.direction=Math.atan2(fx,fz);
+                    speed=5.5;
+
+                    break;
+
+                }
+
+            }
+
+        }
+
+        const nextX=position.x+
+            Math.sin(animal.direction)*speed*dt;
+
+        const nextZ=position.z+
+            Math.cos(animal.direction)*speed*dt;
+
+        if(
+            Math.abs(nextX)<115 &&
+            Math.abs(nextZ)<115 &&
+            !insideHome(nextX,nextZ,.7)
+        ){
+
+            position.x=nextX;
+            position.z=nextZ;
+
+        }else{
+
+            animal.direction+=Math.PI*.8;
+
+        }
+
+        group.rotation.y=animal.direction;
+
+        // АЯҚТАРДЫҢ АНИМАЦИЯСЫ
+
+        animal.animation+=dt*speed*3;
+
+        for(let i=0;i<animal.legs.length;i++){
+
+            animal.legs[i].rotation.x=
+                Math.sin(
+                    animal.animation+
+                    (i===0 || i===3?0:Math.PI)
+                )*(speed>0?.35:0);
+
+        }
+
+        // ҚОЯННЫҢ СЕКІРУІ
+
+        if(animal.type==="rabbit"){
+
+            position.y=
+                Math.abs(
+                    Math.sin(animal.animation)
+                )*.28;
+
+        }
+
+    }
+
+    // НЫСАНАҒА АЛЫНҒАН АҢ
+
+    const selected=targetAnimal();
+
+    if(selected){
+
+        animalInfo.style.display="block";
+
+        $("animalName").textContent=
+            animalIcons[selected.type]+
+            " "+animalNames[selected.type]+
+            " "+selected.hp+"/"+
+            selected.data.hp+" HP";
+
+        $("animalHealthFill").style.width=
+            selected.hp/selected.data.hp*100+"%";
+
+    }else{
+
+        animalInfo.style.display="none";
+
+    }
+
+    // НАЙЗА АНИМАЦИЯСЫ
+
+    spearModel.position.z=
+        -.78-Math.sin(
+            swing/.32*Math.PI
+        )*.45;
+
+    bowModel.position.y=
+        -.1+Math.sin(elapsed*4)*.008;
+
+    // ҰШЫП БАРА ЖАТҚАН ЖЕБЕЛЕР
+
+    for(let i=arrowsInAir.length-1;i>=0;i--){
+
+        const a=arrowsInAir[i];
+
+        a.progress+=dt*4;
+
+        a.arrow.position.lerpVectors(
+            a.start,
+            a.end,
+            Math.min(1,a.progress)
+        );
+
+        if(a.progress>=1){
+
+            scene.remove(a.arrow);
+
+            arrowsInAir.splice(i,1);
+
+        }
+
+    }
+
+}
+
+// БАСТЫ МӘЗІР
+
+const menu=document.getElementById("menu");
+
+const paragraphs=menu.querySelectorAll("p");
+
+if(paragraphs.length){
+
+    paragraphs[paragraphs.length-1].textContent=
+        "NURASYL GAMES • V0.4";
+
+}
+
+$("info").textContent=
+    "🐺 WILD ANIMALS UPDATE";
+
+document.title="QARA FOREST V0.4";
+
+window.wildUpdateInstalled=true;
+
+updateWildlife();
+
+}
+
+// V0.3 ОЙЫНЫН ЖҮКТЕУ
+
+const game=document.getElementById("game");
+
+game.addEventListener("load",()=>{
+
+    try{
+
+        const doc=game.contentDocument;
+
+        if(
+            !doc ||
+            !doc.getElementById("play") ||
+            !doc.getElementById("hud")
+        ){
+
+            throw new Error(
+                "v03.html файлы табылмады"
+            );
+
+        }
+
+        if(!game.contentWindow.THREE){
+
+            throw new Error(
+                "Three.js жүктелмеді"
+            );
+
+        }
+
+        const script=doc.createElement("script");
+
+        script.textContent=
+            "("+installWildUpdate.toString()+")();";
+
+        doc.body.appendChild(script);
+
+        if(!game.contentWindow.wildUpdateInstalled){
+
+            throw new Error(
+                "V0.4 жаңартуы орындалмады"
+            );
+
+        }
+
+        document.getElementById(
+            "loading"
+        ).style.display="none";
+
+    }catch(error){
+
+        document.getElementById(
+            "status"
+        ).textContent=
+            "Қате: "+error.message+
+            ". V0.3 нұсқасын тексер.";
+
+    }
+
+});
+
+game.src="./v03.html";
+
+</script>
+
+</body>
+</html>
