@@ -1540,6 +1540,914 @@ updateTime();
 animate();
 
 </script>
+<!-- QARA FOREST V0.2 -->
+<!-- HOUSE BUILDING SYSTEM -->
 
+<style>
+#buildHouse{
+position:absolute;
+right:max(20px,env(safe-area-inset-right));
+top:145px;
+width:58px;
+height:58px;
+border-radius:15px;
+background:#253d24dd;
+border:2px solid #a2d581;
+color:white;
+font-size:29px;
+pointer-events:auto;
+touch-action:none;
+z-index:30;
+}
+
+#buildHouse:active{
+background:#81b65c;
+transform:scale(.92);
+}
+
+#buildPanel{
+display:none;
+position:absolute;
+left:50%;
+top:50%;
+transform:translate(-50%,-50%);
+width:min(310px,85vw);
+max-height:88vh;
+overflow:auto;
+padding:20px;
+background:#111c16f5;
+border:1px solid #74995b;
+border-radius:18px;
+text-align:center;
+pointer-events:auto;
+z-index:50;
+box-shadow:0 10px 40px #0009;
+}
+
+#buildPanel h2{
+font-size:23px;
+margin-bottom:12px;
+color:#b9eb91;
+}
+
+#buildPanel p{
+font-size:14px;
+color:#d0d9cc;
+margin-bottom:10px;
+line-height:1.5;
+}
+
+#buildResources{
+background:#ffffff10;
+padding:12px;
+border-radius:10px;
+font-size:17px;
+margin-bottom:12px;
+}
+
+.buildButton{
+width:100%;
+padding:13px;
+border:none;
+border-radius:10px;
+font-weight:bold;
+font-size:15px;
+margin-top:7px;
+}
+
+#confirmHouse{
+background:#8fd16b;
+color:#152510;
+}
+
+#cancelHouse{
+background:#49302d;
+color:white;
+}
+
+#houseStatus{
+color:#ffdd87;
+font-size:14px;
+margin:8px 0;
+}
+
+#homeIndicator{
+display:none;
+position:absolute;
+top:15%;
+left:50%;
+transform:translateX(-50%);
+background:#102619cc;
+padding:8px 16px;
+border-radius:15px;
+font-size:14px;
+color:#beffa0;
+text-align:center;
+}
+
+@media(max-height:450px){
+
+#buildHouse{
+right:105px;
+top:15px;
+width:50px;
+height:50px;
+font-size:25px;
+}
+
+#buildPanel{
+padding:12px;
+}
+
+#buildPanel h2{
+font-size:19px;
+}
+
+}
+</style>
+
+<script>
+(function(){
+
+const hud=document.getElementById("hud");
+
+// ЖАҢА БАТЫРМА
+const buildButton=document.createElement("button");
+
+buildButton.id="buildHouse";
+buildButton.textContent="🏠";
+
+hud.appendChild(buildButton);
+
+// ҚҰРЫЛЫС МӘЗІРІ
+const panel=document.createElement("div");
+
+panel.id="buildPanel";
+
+panel.innerHTML=`
+<h2>🏠 ҮЙ САЛУ</h2>
+
+<p>Орманда өз үйіңді сал.
+Үй алдыңдағы бос жерге салынады.</p>
+
+<div id="buildResources"></div>
+
+<div id="houseStatus"></div>
+
+<button class="buildButton" id="confirmHouse">
+🔨 ҮЙДІ САЛУ
+</button>
+
+<button class="buildButton" id="cancelHouse">
+ЖАБУ
+</button>
+`;
+
+hud.appendChild(panel);
+
+// ҮЙДЕ ЕКЕНІН КӨРСЕТУ
+const homeIndicator=document.createElement("div");
+
+homeIndicator.id="homeIndicator";
+homeIndicator.textContent="🏠 СЕН ҮЙДЕСІҢ";
+
+hud.appendChild(homeIndicator);
+
+const houses=[];
+
+const woodCost=10;
+const stoneCost=4;
+
+const originalCanMove=canMove;
+
+// РЕСУРСТАРДЫ КӨРСЕТУ
+function updateBuildMenu(){
+
+    document.getElementById(
+        "buildResources"
+    ).innerHTML=`
+    🪵 Ағаш: ${wood} / ${woodCost}
+    <br><br>
+    🪨 Тас: ${stone} / ${stoneCost}
+    `;
+
+    const status=document.getElementById("houseStatus");
+
+    if(wood>=woodCost && stone>=stoneCost){
+
+        status.textContent="✅ Ресурстар жеткілікті";
+        status.style.color="#9aff83";
+
+    }else{
+
+        status.textContent="Ресурстар жеткіліксіз";
+        status.style.color="#ff7777";
+
+    }
+
+}
+
+buildButton.addEventListener("click",()=>{
+
+    if(!playing)return;
+
+    panel.style.display="block";
+
+    stopStick();
+
+    updateBuildMenu();
+
+});
+
+document.getElementById(
+    "cancelHouse"
+).onclick=()=>{
+
+    panel.style.display="none";
+
+};
+
+// ҮЙДІҢ БӨЛІКТЕРІН ЖАСАУ
+function housePart(
+    parent,
+    w,h,d,
+    x,y,z,
+    color,
+    rotation=0
+){
+
+    const geometry=new THREE.BoxGeometry(w,h,d);
+
+    const material=new THREE.MeshLambertMaterial({
+        color:color
+    });
+
+    const object=new THREE.Mesh(
+        geometry,
+        material
+    );
+
+    object.position.set(x,y,z);
+    object.rotation.z=rotation;
+
+    parent.add(object);
+
+    return object;
+
+}
+
+// ТЕРЕЗЕ
+function createWindow(group,side){
+
+    const glass=new THREE.Mesh(
+
+        new THREE.BoxGeometry(.08,1.4,2.6),
+
+        new THREE.MeshLambertMaterial({
+            color:0x89c4d4,
+            transparent:true,
+            opacity:.28
+        })
+
+    );
+
+    glass.position.set(side*4,1.95,0);
+
+    group.add(glass);
+
+    // Терезе жақтауы
+    for(const z of [-1.3,0,1.3]){
+
+        housePart(
+            group,
+            .24,1.6,.1,
+            side*4,1.95,z,
+            0x4c321e
+        );
+
+    }
+
+    for(const y of [1.2,1.95,2.7]){
+
+        housePart(
+            group,
+            .24,.1,2.7,
+            side*4,y,0,
+            0x4c321e
+        );
+
+    }
+
+}
+
+// ҮЙДІ ЖАСАУ
+function createHouse(x,z,angle){
+
+    const group=new THREE.Group();
+
+    group.position.set(x,0,z);
+
+    group.rotation.y=angle;
+
+    scene.add(group);
+
+    const brown=0x935f35;
+    const darkBrown=0x603c23;
+    const lightWood=0xb27b48;
+
+    // ТАС ІРГЕТАС
+    housePart(
+        group,
+        8.5,.22,8.5,
+        0,.1,0,
+        0x77746b
+    );
+
+    // ЕДЕН ТАҚТАЛАРЫ
+    for(let i=0;i<10;i++){
+
+        housePart(
+            group,
+            8,.09,.79,
+            0,.245,-3.6+i*.8,
+            i%2===0?lightWood:0xa16f41
+        );
+
+    }
+
+    // АРТҚЫ ҚАБЫРҒА
+    housePart(
+        group,
+        8,3.5,.25,
+        0,2,-4,
+        brown
+    );
+
+    // АЛДЫҢҒЫ ҚАБЫРҒА
+    for(const side of [-1,1]){
+
+        housePart(
+            group,
+            3,3.5,.25,
+            side*2.5,2,4,
+            brown
+        );
+
+    }
+
+    // ЕСІК ҮСТІ
+    housePart(
+        group,
+        2,.9,.25,
+        0,3.3,4,
+        brown
+    );
+
+    // ЕКІ ЖАҚ ҚАБЫРҒА
+    for(const side of [-1,1]){
+
+        for(const end of [-1,1]){
+
+            housePart(
+                group,
+                .25,3.5,2.7,
+                side*4,2,end*2.65,
+                brown
+            );
+
+        }
+
+        // Терезе асты
+        housePart(
+            group,
+            .25,1,2.6,
+            side*4,.75,0,
+            brown
+        );
+
+        // Терезе үсті
+        housePart(
+            group,
+            .25,1.1,2.6,
+            side*4,3.2,0,
+            brown
+        );
+
+        createWindow(group,side);
+
+    }
+
+    // БҰРЫШТАРДАҒЫ БАҒАНАЛАР
+    for(const a of [-1,1]){
+
+        for(const b of [-1,1]){
+
+            housePart(
+                group,
+                .35,3.8,.35,
+                a*4,1.95,b*4,
+                darkBrown
+            );
+
+        }
+
+    }
+
+    // ШАТЫР
+    for(const side of [-1,1]){
+
+        housePart(
+            group,
+            5.15,.3,9.5,
+            side*2.18,4.85,0,
+            0x542c22,
+            -side*.52
+        );
+
+    }
+
+    // ШАТЫРДЫҢ ҮШБҰРЫШТЫ БӨЛІГІ
+    const triangle=new THREE.Shape();
+
+    triangle.moveTo(-4,3.65);
+    triangle.lineTo(4,3.65);
+    triangle.lineTo(0,6.05);
+    triangle.lineTo(-4,3.65);
+
+    const gableGeometry=new THREE.ShapeGeometry(
+        triangle
+    );
+
+    for(const side of [-1,1]){
+
+        const gable=new THREE.Mesh(
+            gableGeometry,
+            new THREE.MeshLambertMaterial({
+                color:0x82502c,
+                side:THREE.DoubleSide
+            })
+        );
+
+        gable.position.z=side*4;
+
+        group.add(gable);
+
+    }
+
+    // ЕСІК
+    const doorGroup=new THREE.Group();
+
+    doorGroup.position.set(-1,.25,4.05);
+
+    group.add(doorGroup);
+
+    housePart(
+        doorGroup,
+        1.95,2.6,.14,
+        .98,1.3,0,
+        0x55321e
+    );
+
+    // ЕСІК ТҰТҚАСЫ
+    housePart(
+        doorGroup,
+        .12,.12,.28,
+        1.7,1.25,.08,
+        0xe0b25b
+    );
+
+    // ТӨСЕКТІҢ НЕГІЗІ
+    housePart(
+        group,
+        2,.45,3.6,
+        -2.5,.55,-1.7,
+        darkBrown
+    );
+
+    // МАТРАС
+    housePart(
+        group,
+        1.9,.3,3.5,
+        -2.5,.92,-1.7,
+        0xe3ded2
+    );
+
+    // КӨРПЕ
+    housePart(
+        group,
+        1.95,.15,2.3,
+        -2.5,1.1,-1.15,
+        0x385c83
+    );
+
+    // ЖАСТЫҚ
+    housePart(
+        group,
+        1.5,.25,.7,
+        -2.5,1.2,-3,
+        0xf4f2eb
+    );
+
+    // ҮСТЕЛ
+    housePart(
+        group,
+        2.2,.16,1.5,
+        2.4,1.2,-2.6,
+        lightWood
+    );
+
+    for(const a of [-1,1]){
+
+        for(const b of [-1,1]){
+
+            housePart(
+                group,
+                .14,.9,.14,
+                2.4+a*.9,.75,-2.6+b*.55,
+                darkBrown
+            );
+
+        }
+
+    }
+
+    // ҮСТЕЛДЕГІ ШАМ
+    housePart(
+        group,
+        .4,.15,.4,
+        2.4,1.35,-2.6,
+        0x333333
+    );
+
+    const lamp=new THREE.Mesh(
+
+        new THREE.BoxGeometry(.3,.5,.3),
+
+        new THREE.MeshBasicMaterial({
+            color:0xffd577
+        })
+
+    );
+
+    lamp.position.set(2.4,1.65,-2.6);
+
+    group.add(lamp);
+
+    // ЖЫЛЫ ЖАРЫҚ
+    const houseLight=new THREE.PointLight(
+        0xffcb85,
+        22,
+        10
+    );
+
+    houseLight.position.set(0,2.9,0);
+
+    group.add(houseLight);
+
+    // ТҮТІН МҰРЖАСЫ
+    housePart(
+        group,
+        .9,2.8,.9,
+        2.2,5.7,-2.5,
+        0x655b52
+    );
+
+    houses.push({
+        group:group,
+        door:doorGroup,
+        light:houseLight,
+        x:x,
+        z:z,
+        angle:angle,
+        open:false
+    });
+
+}
+
+// ЖЕРДІҢ БОС ЕКЕНІН ТЕКСЕРУ
+function freeSpace(x,z){
+
+    if(Math.abs(x)>113 || Math.abs(z)>113){
+
+        return false;
+
+    }
+
+    for(const tree of trees){
+
+        if(!tree.active)continue;
+
+        if(
+            Math.abs(tree.x-x)<5 &&
+            Math.abs(tree.z-z)<5
+        ){
+            return false;
+        }
+
+    }
+
+    for(const rock of rocks){
+
+        if(!rock.active)continue;
+
+        if(
+            Math.abs(rock.x-x)<5 &&
+            Math.abs(rock.z-z)<5
+        ){
+            return false;
+        }
+
+    }
+
+    for(const bush of bushes){
+
+        if(
+            Math.abs(bush.x-x)<5 &&
+            Math.abs(bush.z-z)<5
+        ){
+            return false;
+        }
+
+    }
+
+    for(const fire of fires){
+
+        if(Math.hypot(
+            x-fire.x,
+            z-fire.z
+        )<7){
+
+            return false;
+
+        }
+
+    }
+
+    for(const house of houses){
+
+        if(Math.hypot(
+            x-house.x,
+            z-house.z
+        )<13){
+
+            return false;
+
+        }
+
+    }
+
+    return true;
+
+}
+
+// ҮЙ САЛУ БАТЫРМАСЫ
+document.getElementById(
+    "confirmHouse"
+).onclick=()=>{
+
+    if(!playing)return;
+
+    if(wood<woodCost || stone<stoneCost){
+
+        document.getElementById(
+            "houseStatus"
+        ).textContent="❌ Ресурстар жеткіліксіз";
+
+        return;
+
+    }
+
+    if(houses.length>=3){
+
+        document.getElementById(
+            "houseStatus"
+        ).textContent="Ең көбі 3 үй салуға болады";
+
+        return;
+
+    }
+
+    // Үйді төрт бағыттың біріне бұру
+    const step=Math.PI/2;
+
+    const angle=Math.round(yaw/step)*step;
+
+    const x=camera.position.x-
+        Math.sin(angle)*7;
+
+    const z=camera.position.z-
+        Math.cos(angle)*7;
+
+    if(!freeSpace(x,z)){
+
+        document.getElementById(
+            "houseStatus"
+        ).textContent=
+            "⚠️ Бос жерге барып, басқа бағытқа қара";
+
+        return;
+
+    }
+
+    createHouse(x,z,angle);
+
+    wood-=woodCost;
+    stone-=stoneCost;
+
+    updateInventory();
+
+    panel.style.display="none";
+
+    showMessage("🏠 Үйің сәтті салынды!");
+
+};
+
+// ӘЛЕМДІК КООРДИНАТТАРДЫ ҮЙ КООРДИНАТЫНА АУЫСТЫРУ
+function localPosition(house,x,z){
+
+    const dx=x-house.x;
+    const dz=z-house.z;
+
+    const c=Math.cos(house.angle);
+    const s=Math.sin(house.angle);
+
+    return {
+        x:dx*c-dz*s,
+        z:dx*s+dz*c
+    };
+
+}
+
+// ҚАБЫРҒАДАН ӨТКІЗБЕУ
+canMove=function(x,z){
+
+    if(!originalCanMove(x,z)){
+
+        return false;
+
+    }
+
+    for(const house of houses){
+
+        const local=localPosition(house,x,z);
+
+        const a=local.x;
+        const b=local.z;
+
+        if(Math.abs(a)>4.5 ||
+           Math.abs(b)>4.5){
+
+            continue;
+
+        }
+
+        // Бүйір қабырғалар
+        if(Math.abs(a)>3.55){
+
+            return false;
+
+        }
+
+        // Артқы қабырға
+        if(b< -3.55){
+
+            return false;
+
+        }
+
+        // Алдыңғы қабырға
+        if(b>3.55){
+
+            if(Math.abs(a)>.66){
+
+                return false;
+
+            }
+
+            if(!house.open){
+
+                return false;
+
+            }
+
+        }
+
+        // Төсек
+        if(
+            a> -3.7 &&
+            a< -1.2 &&
+            b> -3.7 &&
+            b< .45
+        ){
+
+            return false;
+
+        }
+
+        // Үстел
+        if(
+            a>1 &&
+            a<3.8 &&
+            b> -3.7 &&
+            b< -1.45
+        ){
+
+            return false;
+
+        }
+
+    }
+
+    return true;
+
+};
+
+// ЕСІКТІҢ АВТОМАТТЫ АШЫЛУЫ
+let previousTime=performance.now();
+
+function updateHouses(){
+
+    requestAnimationFrame(updateHouses);
+
+    const now=performance.now();
+
+    const dt=Math.min(
+        (now-previousTime)/1000,
+        .05
+    );
+
+    previousTime=now;
+
+    if(!playing){
+
+        panel.style.display="none";
+        return;
+
+    }
+
+    let inside=false;
+
+    for(const house of houses){
+
+        const local=localPosition(
+            house,
+            camera.position.x,
+            camera.position.z
+        );
+
+        const distance=Math.hypot(
+            local.x,
+            local.z-4
+        );
+
+        house.open=distance<3;
+
+        const target=house.open?
+            Math.PI/2:0;
+
+        house.door.rotation.y+=(
+            target-house.door.rotation.y
+        )*Math.min(1,dt*8);
+
+        // Үй ішінде екеніңді тексеру
+        if(
+            Math.abs(local.x)<3.7 &&
+            Math.abs(local.z)<3.7
+        ){
+
+            inside=true;
+
+        }
+
+    }
+
+    if(inside){
+
+        homeIndicator.style.display="block";
+
+        // Үйде денсаулық баяу толады
+        if(food>0 && water>0){
+
+            health=Math.min(100,health+dt*2);
+
+        }
+
+    }else{
+
+        homeIndicator.style.display="none";
+
+    }
+
+}
+
+updateHouses();
+
+// НҰСҚА АТАУЫН ӨЗГЕРТУ
+document.getElementById(
+    "studio"
+).textContent="NURASYL GAMES • V0.2";
+
+})();
+</script>
 </body>
 </html>
